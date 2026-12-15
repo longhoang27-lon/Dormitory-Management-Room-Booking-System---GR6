@@ -1,0 +1,39 @@
+<?php $user = Auth::user(); $flash = take_flash(); ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= e($title ?? APP_NAME) ?></title>
+    <link rel="stylesheet" href="<?= url('/assets/css/style.css') ?>">
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="<?= url('/') ?>">Dormitory G6</a>
+    <button class="menu-toggle" type="button" aria-label="Menu"
+            onclick="document.body.classList.toggle('menu-open')">&#9776;</button>
+    <nav class="menu">
+        <a href="<?= url('/') ?>">Dashboard</a>
+        <?php if (Auth::isAdmin()): ?>
+            <a href="<?= url('/students') ?>">Students</a>
+            <!-- Each member adds the links of his/her own tables here -->
+        <?php endif; ?>
+        <span class="who"><?= e($user['username']) ?> (<?= e($user['role']) ?>)</span>
+        <form method="post" action="<?= url('/logout') ?>" class="inline">
+            <?= csrf_field() ?>
+            <button type="submit" class="btn btn-light">Log out</button>
+        </form>
+    </nav>
+</header>
+
+<main class="container">
+    <?php if ($flash): ?>
+        <div class="alert alert-<?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+    <?php endif; ?>
+
+    <?php require $content; ?>
+</main>
+
+<script src="<?= url('/assets/js/validation.js') ?>"></script>
+</body>
+</html>
