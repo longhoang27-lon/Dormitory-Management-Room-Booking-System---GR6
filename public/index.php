@@ -1,0 +1,50 @@
+<?php
+/**
+ * Front controller: the ONLY entry point of the website.
+ * Every URL goes through this file, then the Router picks Controller@action.
+ */
+session_start();
+
+require_once __DIR__ . '/../config/config.php';
+require_once ROOT . '/core/helpers.php';
+
+// Autoload: "new StudentController()" loads app/Controllers/StudentController.php
+spl_autoload_register(function (string $class): void {
+    foreach (['/app/Controllers/', '/app/Models/', '/core/'] as $folder) {
+        $file = ROOT . $folder . $class . '.php';
+        if (file_exists($file)) {
+            require_once $file;
+            return;
+        }
+    }
+});
+
+$router = new Router();
+
+// ---- Auth ----
+$router->get('/login', 'AuthController@login');
+$router->post('/login', 'AuthController@login');
+$router->post('/logout', 'AuthController@logout');
+
+// ---- Dashboard ----
+$router->get('/', 'HomeController@index');
+
+// ---- Students (sample CRUD, Long) ----
+$router->get('/students', 'StudentController@index');
+$router->get('/students/create', 'StudentController@create');
+$router->post('/students/create', 'StudentController@create');
+$router->get('/students/edit', 'StudentController@edit');
+$router->post('/students/edit', 'StudentController@edit');
+$router->post('/students/delete', 'StudentController@delete');
+
+// ---- Add the routes of your own tables below, same pattern ----
+
+try {
+    $router->dispatch();
+} catch (Throwable $e) {
+    // Never show the real error to the user (it can leak SQL or paths).
+    // Write it to the PHP error log instead and show a friendly 500 page.
+    error_log($e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    http_response_code(500);
+    require ROOT . '/app/Views/errors/500.php';
+}
