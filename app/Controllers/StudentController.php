@@ -95,8 +95,11 @@ class StudentController extends Controller
         $id = $this->postId();
 
         try {
-            $this->students->delete($id);
-            flash('success', 'Student deleted.');
+            if ($this->students->delete($id)) {
+                flash('success', 'Student deleted.');
+            } else {
+                flash('error', 'Student not found.'); // wrong or already deleted id
+            }
         } catch (PDOException $e) {
             // 1451 = a child row still points here (FK ON DELETE RESTRICT)
             if (($e->errorInfo[1] ?? 0) == 1451) {

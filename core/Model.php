@@ -57,10 +57,12 @@ abstract class Model
         return $stmt->execute($data);
     }
 
+    // Returns false when no row has this id (nothing was deleted)
     public function delete(int $id): bool
     {
         $stmt = $this->db->prepare("DELETE FROM {$this->table} WHERE {$this->primaryKey} = ?");
-        return $stmt->execute([$id]);
+        $stmt->execute([$id]);
+        return $stmt->rowCount() > 0;
     }
 
     /**

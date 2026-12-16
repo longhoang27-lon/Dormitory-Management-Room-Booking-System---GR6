@@ -87,13 +87,13 @@ Rules for the team:
 
 ## 5. Database design notes
 
-- 20 tables (5 per member), 3NF, 24 foreign keys. ERD: `database/erd.png` 
+- 20 tables (5 per member), 3NF, 24 foreign keys. ERD: `database/erd.png`
 - Module 2 keeps Vân's PK names (`building_id`, `room_id`, `bed_id`, ...). Every other table uses `id`.
 - `ON DELETE RESTRICT` for business data that must keep history (contracts, invoices, payments, violations, rooms).
   `ON DELETE CASCADE` only for child rows that mean nothing without the parent (documents of a student; check records of a contract).
 - Values that are NOT stored because they can be calculated: violation points of a student (SUM of `violation_types.points`), electricity/water used (`current_reading - previous_reading`).
 - Value stored on purpose as a snapshot: `contracts.monthly_fee` (a later price change must not change old contracts).
-- `invoices.total_amount` = room fee + electricity + water at the time the invoice is created (prices in `config/config.php`). It is stored because an invoice must not change after it is issued.
+- `invoices.total_amount` = `contracts.monthly_fee` + ROUND((electricity used × `ELECTRICITY_PRICE` + water used × `WATER_PRICE`) / N), where N = number of `active`/`under_review` contracts in the same room that month (utilities are split equally). Prices are in `config/config.php`. A missing meter reading or N = 0 → no invoice. One invoice per contract per month. The total is stored because an invoice must not change after it is issued.
 - Allocation: an approved `room_applications` row + a free bed → a new `contracts` row (the contract is the allocation result).
 - Removed on 15/12 to keep 5 tables per member: emergency_contacts, notifications, visitor_logs, floors, maintenance_categories, semesters, application_priorities, bed_allocations, fee_types, invoice_items.
 - `rooms.gender_type` and `contracts.status = 'under_review'` were added for the dorm rules (gender-based allocation, violation threshold → contract review).
