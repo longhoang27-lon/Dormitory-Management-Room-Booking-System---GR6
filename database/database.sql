@@ -87,10 +87,6 @@ CREATE TABLE student_documents (
 
 -- =====================================================================
 -- MODULE 2 (Vân): buildings, rooms, beds, maintenance - 5 tables
-
--- =====================================================================
--- =====================================================================
--- MODULE 2 (Vân): buildings, rooms, beds, maintenance - 5 tables
 -- Based on Vân's final design (her PK names, RESTRICT + ON UPDATE CASCADE).
 -- floors and maintenance_categories were removed to keep 5 tables:
 --   rooms keeps the floor as a number, a request keeps its category as an ENUM.
@@ -350,6 +346,7 @@ CREATE TABLE violation_records (
         ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+-- =====================================================================
 -- SAMPLE DATA
 -- Login accounts: admin / admin123, 23070601 / student123, 23070602 / student123
 -- =====================================================================
@@ -420,7 +417,7 @@ INSERT INTO maintenance_requests (room_id, reported_by_user_id, assigned_to_user
 
 INSERT INTO registration_periods (period_code, period_name, academic_year, semester, open_at, close_at, status) VALUES
     ('2026-S1-R1', 'Round 1 - Semester 1', '2026-2027', '1', '2026-08-01 08:00:00', '2026-08-20 17:00:00', 'closed'),
-    ('2026-S2-R1', 'Round 1 - Semester 2', '2026-2027', '2', '2027-01-05 08:00:00', '2027-01-25 17:00:00', 'open');
+    ('2026-S2-R1', 'Round 1 - Semester 2', '2026-2027', '2', '2026-12-01 08:00:00', '2027-01-25 17:00:00', 'open');
 
 INSERT INTO priority_criteria (criteria_code, criteria_name, points) VALUES
     ('POLICY',  'Child of a war invalid or martyr', 30),
@@ -441,15 +438,19 @@ INSERT INTO check_records (contract_id, record_type, record_date, note) VALUES
     (1, 'check_in', '2026-09-01 09:30:00', NULL),
     (2, 'check_in', '2026-09-02 14:00:00', 'Late check-in');
 
--- Invoice = contract monthly_fee + electricity kWh * price + water m3 * price (prices in config.php)
+-- Invoice = contract monthly_fee + ROUND((kWh used * ELECTRICITY_PRICE + m3 used * WATER_PRICE) / N)
+--   N = number of active/under_review contracts in that room in that month (prices in config.php)
+--   Room A101 (room 1), N = 1: 800000 + 120*3000 + 6*15000 = 1250000
+--   Room A201 (room 3), N = 1: 800000 +  90*3000 + 4*15000 = 1130000
 INSERT INTO meter_readings (room_id, meter_type, reading_month, previous_reading, current_reading) VALUES
     (1, 'electricity', '2026-09-01', 100.00, 220.00),
     (1, 'water',       '2026-09-01', 10.00,  16.00),
-    (3, 'electricity', '2026-09-01', 50.00,  140.00);
+    (3, 'electricity', '2026-09-01', 50.00,  140.00),
+    (3, 'water',       '2026-09-01', 5.00,   9.00);
 
 INSERT INTO invoices (invoice_code, contract_id, billing_month, total_amount, due_date, status) VALUES
     ('INV-2609-0001', 1, '2026-09-01', 1250000.00, '2026-10-10', 'paid'),
-    ('INV-2609-0002', 2, '2026-09-01', 1070000.00, '2026-10-10', 'unpaid');
+    ('INV-2609-0002', 2, '2026-09-01', 1130000.00, '2026-10-10', 'unpaid');
 
 INSERT INTO payments (invoice_id, amount, paid_at, method) VALUES
     (1, 1250000.00, '2026-10-05 10:15:00', 'transfer');
