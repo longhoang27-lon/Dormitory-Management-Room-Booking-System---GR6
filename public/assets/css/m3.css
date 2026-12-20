@@ -1,0 +1,25 @@
+/* Module 3 (Viet) additive styles - keeps shared style.css untouched */
+.btn-success { background: #15803d; border-color: #15803d; color: #fff; }
+.btn-warning { background: #b45309; border-color: #b45309; color: #fff; }
+
+.badge-warning { background: #fef3c7; color: #92400e; }
+.badge-info    { background: #dbeafe; color: #1e40af; }
+
+.filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.filter-bar input { flex: 2 1 220px; }
+.filter-bar select { flex: 1 1 160px; }
+
+.field-full { grid-column: 1 / -1; }
+.hint { display: block; color: #6b7280; font-size: .82rem; margin-top: 2px; }
+
+.m3-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+.m3-stats .stat-value { font-size: 1.4rem; }
+
+.info-card { margin-bottom: 16px; border-left: 4px solid #1d4ed8; }
+.info-card h2 { margin: 0 0 10px; font-size: 1.1rem; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+
+@media (min-width: 768px) {
+    .m3-stats { grid-template-columns: repeat(4, 1fr); }
+}
