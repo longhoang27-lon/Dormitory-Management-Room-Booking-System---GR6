@@ -77,6 +77,8 @@ $router->post('/room-applications/delete', 'RoomApplicationController@delete');
 $router->get('/room-applications/approve', 'RoomApplicationController@approve');
 $router->post('/room-applications/approve', 'RoomApplicationController@approve');
 $router->post('/room-applications/reject', 'RoomApplicationController@reject');
+$router->get('/room-applications/auto-assign', 'RoomApplicationController@autoAssign');
+$router->post('/room-applications/auto-assign', 'RoomApplicationController@autoAssign');
 
 try {
     $router->dispatch();

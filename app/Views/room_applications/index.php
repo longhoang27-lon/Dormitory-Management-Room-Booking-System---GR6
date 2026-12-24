@@ -1,6 +1,9 @@
 <div class="page-head">
     <h1>Room Applications</h1>
-    <a class="btn btn-primary" href="<?= url('/room-applications/create') ?>">+ Add application</a>
+    <div class="actions">
+        <a class="btn btn-success" href="<?= url('/room-applications/auto-assign' . ($periodId > 0 ? '?period_id=' . (int) $periodId : '')) ?>">Auto-Assign Rooms</a>
+        <a class="btn btn-primary" href="<?= url('/room-applications/create') ?>">+ Add application</a>
+    </div>
 </div>
 
 <form method="get" action="<?= url('/room-applications') ?>" class="filter-bar">
@@ -58,7 +61,7 @@
             <td><strong><?= e($a['application_code']) ?></strong></td>
             <td>
                 <?= e($a['student_code'] . ' — ' . $a['student_name']) ?>
-                <span class="hint"><?= e(ucfirst($a['student_gender'])) ?> / <?= e($a['student_status']) ?></span>
+                <span class="hint"><?= e(ucfirst($a['student_gender'])) ?> / <?= e($a['faculty_code']) ?> / <?= e($a['student_status']) ?></span>
             </td>
             <td><?= e($a['period_code']) ?></td>
             <td><?= e($a['preferred_room_type_name'] ?? 'Any') ?></td>

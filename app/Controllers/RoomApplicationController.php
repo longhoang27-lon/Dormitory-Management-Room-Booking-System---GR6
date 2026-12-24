@@ -220,6 +220,41 @@ class RoomApplicationController extends Controller
         $this->redirect('/room-applications');
     }
 
+    // GĐ4 Core Feature: Automatic Room Allocation (gender + study program + priority + capacity)
+    public function autoAssign(): void
+    {
+        $periodId  = (int) ($_SERVER['REQUEST_METHOD'] === 'POST' ? ($_POST['period_id'] ?? 0) : ($_GET['period_id'] ?? 0));
+        $startDate = date('Y-m-d');
+        $endDate   = date('Y-m-d', strtotime('+5 months'));
+        $errors    = [];
+        $result    = null;
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            csrf_check();
+            $startDate = trim($_POST['start_date'] ?? '');
+            $endDate   = trim($_POST['end_date'] ?? '');
+
+            $outcome = $this->applications->autoAssignPendingApplications($periodId, $startDate, $endDate);
+            if ($outcome['ok']) {
+                $result = $outcome;
+            } else {
+                $errors = $outcome['errors'];
+            }
+        }
+
+        $this->view('room_applications/auto_assign', [
+            'title'      => 'Auto Room Allocation',
+            'periods'    => $this->applications->getPeriods(),
+            'periodId'   => $periodId,
+            'startDate'  => $startDate,
+            'endDate'    => $endDate,
+            'pending'    => $this->applications->getPendingForAutoAssign($periodId),
+            'bedSummary' => $this->applications->getAvailableBedSummary(),
+            'errors'     => $errors,
+            'result'     => $result,
+        ]);
+    }
+
     private function formData(): array
     {
         $prefRoomType = (int) ($_POST['preferred_room_type_id'] ?? 0);
