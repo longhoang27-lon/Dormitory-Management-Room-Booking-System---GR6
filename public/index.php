@@ -54,6 +54,13 @@ $router->get('/priority-criteria/edit', 'PriorityCriteriaController@edit');
 $router->post('/priority-criteria/edit', 'PriorityCriteriaController@edit');
 $router->post('/priority-criteria/delete', 'PriorityCriteriaController@delete');
 
+$router->get('/contracts', 'ContractController@index');
+$router->get('/contracts/create', 'ContractController@create');
+$router->post('/contracts/create', 'ContractController@create');
+$router->get('/contracts/edit', 'ContractController@edit');
+$router->post('/contracts/edit', 'ContractController@edit');
+$router->post('/contracts/delete', 'ContractController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
