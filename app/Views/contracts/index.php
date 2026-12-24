@@ -1,6 +1,13 @@
+<?php
+$exportQuery = http_build_query(array_filter(['q' => $keyword, 'status' => $status], fn($v) => $v !== ''));
+$exportUrl   = url('/contracts/export') . ($exportQuery !== '' ? '?' . $exportQuery : '');
+?>
 <div class="page-head">
     <h1>Contracts</h1>
-    <a class="btn btn-primary" href="<?= url('/contracts/create') ?>">+ Add contract</a>
+    <div class="actions">
+        <a class="btn" href="<?= e($exportUrl) ?>" data-export-link="<?= e(url('/contracts/export')) ?>">Export Excel (CSV)</a>
+        <a class="btn btn-primary" href="<?= url('/contracts/create') ?>">+ Add contract</a>
+    </div>
 </div>
 
 <div class="m3-stats">
@@ -22,7 +29,7 @@
     </div>
 </div>
 
-<form method="get" action="<?= url('/contracts') ?>" class="filter-bar">
+<form method="get" action="<?= url('/contracts') ?>" class="filter-bar" data-ajax-filter>
     <input name="q" value="<?= e($keyword) ?>" placeholder="Search by contract code, student code/name, or room">
     <select name="status">
         <option value="">All statuses</option>
@@ -85,6 +92,7 @@
             </td>
             <td><span class="badge <?= e($badgeClass) ?>"><?= e($c['status']) ?></span></td>
             <td class="actions">
+                <a class="btn btn-small" href="<?= url('/contracts/print?id=' . (int) $c['id']) ?>">Print / PDF</a>
                 <a class="btn btn-small" href="<?= url('/contracts/edit?id=' . (int) $c['id']) ?>">Edit</a>
                 <form method="post" action="<?= url('/contracts/delete') ?>" class="inline"
                       onsubmit="return confirm('Delete contract <?= e($c['contract_code']) ?>? All linked check records will also be removed.');">

@@ -6,7 +6,7 @@
     </div>
 </div>
 
-<form method="get" action="<?= url('/room-applications') ?>" class="filter-bar">
+<form method="get" action="<?= url('/room-applications') ?>" class="filter-bar" data-ajax-filter>
     <input name="q" value="<?= e($keyword) ?>" placeholder="Search by application code, student code, or name">
     <select name="period_id">
         <option value="0">All periods</option>

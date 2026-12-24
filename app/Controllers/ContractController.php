@@ -132,6 +132,75 @@ class ContractController extends Controller
         $this->redirect('/contracts');
     }
 
+    // Bonus (Phase 5): Export filtered contracts to Excel-compatible UTF-8 CSV
+    public function export(): void
+    {
+        $keyword   = trim($_GET['q'] ?? '');
+        $status    = trim($_GET['status'] ?? '');
+        $contracts = $this->contracts->allWithDetails($keyword, $status);
+
+        $filename = 'contracts_' . date('Ymd_His') . '.csv';
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('X-Content-Type-Options: nosniff');
+
+        $out = fopen('php://output', 'w');
+        // UTF-8 BOM so Microsoft Excel displays Vietnamese characters correctly
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, [
+            'Contract Code', 'Student Code', 'Student Name', 'Gender',
+            'Building', 'Room', 'Bed #', 'Room Type',
+            'Start Date', 'End Date', 'Monthly Fee (VND)', 'Status', 'Check Records',
+        ]);
+
+        $safeCsv = static function ($value): string {
+            $str = (string) ($value ?? '');
+            // Guard against CSV formula injection in Excel (=, +, -, @)
+            if ($str !== '' && in_array($str[0], ['=', '+', '-', '@'], true)) {
+                return "'" . $str;
+            }
+            return $str;
+        };
+
+        foreach ($contracts as $c) {
+            fputcsv($out, [
+                $safeCsv($c['contract_code']),
+                $safeCsv($c['student_code']),
+                $safeCsv($c['student_name']),
+                $safeCsv($c['student_gender']),
+                $safeCsv($c['building_code']),
+                $safeCsv($c['room_number']),
+                (int) $c['bed_number'],
+                $safeCsv($c['room_type_name']),
+                $safeCsv($c['start_date']),
+                $safeCsv($c['end_date']),
+                number_format((float) $c['monthly_fee'], 2, '.', ''),
+                $safeCsv($c['status']),
+                (int) $c['check_count'],
+            ]);
+        }
+
+        fclose($out);
+        exit;
+    }
+
+    // Bonus (Phase 5): Printable / Save-as-PDF Dormitory Contract sheet
+    public function printContract(): void
+    {
+        $id       = (int) ($_GET['id'] ?? 0);
+        $contract = $this->contracts->findWithDetails($id);
+        if ($contract === null) {
+            flash('error', 'Contract not found.');
+            $this->redirect('/contracts');
+        }
+
+        $this->view('contracts/print', [
+            'title'        => 'Contract ' . $contract['contract_code'],
+            'contract'     => $contract,
+            'checkRecords' => $this->contracts->getCheckRecordsForContract($id),
+        ]);
+    }
+
     private function formData(): array
     {
         return [

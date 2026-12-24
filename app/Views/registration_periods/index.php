@@ -3,7 +3,7 @@
     <a class="btn btn-primary" href="<?= url('/registration-periods/create') ?>">+ Add period</a>
 </div>
 
-<form method="get" action="<?= url('/registration-periods') ?>" class="filter-bar">
+<form method="get" action="<?= url('/registration-periods') ?>" class="filter-bar" data-ajax-filter>
     <input name="q" value="<?= e($keyword) ?>" placeholder="Search by code, name, or academic year">
     <select name="status">
         <option value="">All statuses</option>

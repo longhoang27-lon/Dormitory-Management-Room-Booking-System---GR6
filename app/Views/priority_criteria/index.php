@@ -3,7 +3,7 @@
     <a class="btn btn-primary" href="<?= url('/priority-criteria/create') ?>">+ Add criterion</a>
 </div>
 
-<form method="get" action="<?= url('/priority-criteria') ?>" class="filter-bar">
+<form method="get" action="<?= url('/priority-criteria') ?>" class="filter-bar" data-ajax-filter>
     <input name="q" value="<?= e($keyword) ?>" placeholder="Search by code, name, or description">
     <select name="is_active">
         <option value="">All statuses</option>

@@ -41,5 +41,6 @@
 </main>
 
 <script src="<?= url('/assets/js/validation.js') ?>"></script>
+<script src="<?= url('/assets/js/m3-ajax.js') ?>"></script>
 </body>
 </html>

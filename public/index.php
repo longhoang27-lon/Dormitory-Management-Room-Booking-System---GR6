@@ -60,6 +60,8 @@ $router->post('/contracts/create', 'ContractController@create');
 $router->get('/contracts/edit', 'ContractController@edit');
 $router->post('/contracts/edit', 'ContractController@edit');
 $router->post('/contracts/delete', 'ContractController@delete');
+$router->get('/contracts/export', 'ContractController@export');
+$router->get('/contracts/print', 'ContractController@printContract');
 
 $router->get('/check-records', 'CheckRecordController@index');
 $router->get('/check-records/create', 'CheckRecordController@create');

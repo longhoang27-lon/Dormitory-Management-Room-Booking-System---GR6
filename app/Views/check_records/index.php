@@ -4,7 +4,7 @@
     <a class="btn btn-primary" href="<?= url('/check-records/create' . $createQuery) ?>">+ Add check record</a>
 </div>
 
-<form method="get" action="<?= url('/check-records') ?>" class="filter-bar">
+<form method="get" action="<?= url('/check-records') ?>" class="filter-bar" data-ajax-filter>
     <input name="q" value="<?= e($keyword) ?>" placeholder="Search by contract code, student, room, or note">
     <select name="contract_id">
         <option value="0">All contracts</option>

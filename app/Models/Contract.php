@@ -59,6 +59,41 @@ class Contract extends Model
         return $stmt->fetchAll();
     }
 
+    // Full details of a single contract for the printable PDF view
+    public function findWithDetails(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT c.*,
+                    s.student_code, s.full_name AS student_name, s.gender AS student_gender,
+                    s.date_of_birth, s.email AS student_email, s.phone AS student_phone, s.intake_year,
+                    f.faculty_code, f.faculty_name,
+                    b.bed_number,
+                    r.room_number, r.floor_number, r.gender_type,
+                    bl.building_code, bl.building_name, bl.address AS building_address,
+                    rt.type_name AS room_type_name, rt.capacity
+               FROM contracts c
+               JOIN students s ON s.id = c.student_id
+               JOIN faculties f ON f.id = s.faculty_id
+               JOIN beds b ON b.bed_id = c.bed_id
+               JOIN rooms r ON r.room_id = b.room_id
+               JOIN buildings bl ON bl.building_id = r.building_id
+               JOIN room_types rt ON rt.room_type_id = r.room_type_id
+              WHERE c.id = ?'
+        );
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    public function getCheckRecordsForContract(int $contractId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT * FROM check_records WHERE contract_id = ? ORDER BY record_date ASC, id ASC'
+        );
+        $stmt->execute([$contractId]);
+        return $stmt->fetchAll();
+    }
+
     // Summary stats adapted from Midterm Q3 + Module 4 billing basis (active + under_review)
     public function getSummaryStats(): array
     {
