@@ -47,6 +47,13 @@ $router->get('/registration-periods/edit', 'RegistrationPeriodController@edit');
 $router->post('/registration-periods/edit', 'RegistrationPeriodController@edit');
 $router->post('/registration-periods/delete', 'RegistrationPeriodController@delete');
 
+$router->get('/priority-criteria', 'PriorityCriteriaController@index');
+$router->get('/priority-criteria/create', 'PriorityCriteriaController@create');
+$router->post('/priority-criteria/create', 'PriorityCriteriaController@create');
+$router->get('/priority-criteria/edit', 'PriorityCriteriaController@edit');
+$router->post('/priority-criteria/edit', 'PriorityCriteriaController@edit');
+$router->post('/priority-criteria/delete', 'PriorityCriteriaController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
