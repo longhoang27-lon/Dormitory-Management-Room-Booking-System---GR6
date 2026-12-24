@@ -140,7 +140,8 @@ $err = fn(string $f) => isset($errors[$f])
 
     <div class="field field-full">
         <label for="period_id">Registration period scope</label>
-        <select id="period_id" name="period_id">
+        <select id="period_id" name="period_id"
+                onchange="window.location.href='<?= e(url('/room-applications/auto-assign')) ?>?period_id=' + encodeURIComponent(this.value);">
             <option value="0" <?= $periodId === 0 ? 'selected' : '' ?>>All registration periods</option>
             <?php foreach ($periods as $p): ?>
                 <option value="<?= (int) $p['id'] ?>" <?= $periodId === (int) $p['id'] ? 'selected' : '' ?>>

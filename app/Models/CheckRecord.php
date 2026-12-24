@@ -111,6 +111,19 @@ class CheckRecord extends Model
             if ($firstCheckIn && $recordDate < $firstCheckIn) {
                 $errors['record_date'] = 'Check-out date/time cannot be earlier than the check-in date/time (' . $firstCheckIn . ').';
             }
+        } elseif ($contractExists && $recordType === 'check_in') {
+            $sql = "SELECT MIN(record_date) FROM check_records WHERE contract_id = ? AND record_type = 'check_out'";
+            $params = [$contractId];
+            if ($id !== null) {
+                $sql .= ' AND id <> ?';
+                $params[] = $id;
+            }
+            $stmtOut = $this->db->prepare($sql);
+            $stmtOut->execute($params);
+            $firstCheckOut = $stmtOut->fetchColumn();
+            if ($firstCheckOut && $recordDate > $firstCheckOut) {
+                $errors['record_date'] = 'Check-in date/time cannot be later than an existing check-out date/time (' . $firstCheckOut . ').';
+            }
         }
 
         $note = (string) ($data['note'] ?? '');
