@@ -61,6 +61,13 @@ $router->get('/contracts/edit', 'ContractController@edit');
 $router->post('/contracts/edit', 'ContractController@edit');
 $router->post('/contracts/delete', 'ContractController@delete');
 
+$router->get('/check-records', 'CheckRecordController@index');
+$router->get('/check-records/create', 'CheckRecordController@create');
+$router->post('/check-records/create', 'CheckRecordController@create');
+$router->get('/check-records/edit', 'CheckRecordController@edit');
+$router->post('/check-records/edit', 'CheckRecordController@edit');
+$router->post('/check-records/delete', 'CheckRecordController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
