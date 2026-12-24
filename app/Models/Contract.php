@@ -298,6 +298,11 @@ class Contract extends Model
     /**
      * Keep beds.status and rooms.status aligned with active/under_review contracts.
      * Does not override MAINTENANCE or INACTIVE beds/rooms.
+     *
+     * Coordination note (Module 2 - Van / Module 3 - Viet):
+     * All M3 bed/room occupancy updates go through this single helper so that
+     * if Module 2 introduces a shared Bed status service in Phase 4, only this
+     * method needs to delegate to it (single source of truth).
      */
     public static function syncBedAndRoomStatus(PDO $db, int $bedId): void
     {

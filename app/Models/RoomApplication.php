@@ -20,13 +20,16 @@ class RoomApplication extends Model
     public function allWithDetails(string $keyword = '', string $status = '', int $periodId = 0): array
     {
         $sql = 'SELECT ra.*,
-                       s.student_code, s.full_name AS student_name, s.gender AS student_gender, s.status AS student_status,
+                       s.student_code, s.full_name AS student_name, s.gender AS student_gender,
+                       s.status AS student_status, s.faculty_id,
+                       f.faculty_code, f.faculty_name,
                        rp.period_code, rp.period_name, rp.academic_year, rp.semester,
                        rt.type_name AS preferred_room_type_name,
                        pc.criteria_code, pc.criteria_name, pc.points AS priority_points,
                        sd.document_type, sd.file_name AS proof_file_name, sd.status AS proof_status
                   FROM room_applications ra
                   JOIN students s ON s.id = ra.student_id
+                  JOIN faculties f ON f.id = s.faculty_id
                   JOIN registration_periods rp ON rp.id = ra.period_id
                   LEFT JOIN room_types rt ON rt.room_type_id = ra.preferred_room_type_id
                   LEFT JOIN priority_criteria pc ON pc.id = ra.priority_criteria_id
@@ -163,6 +166,7 @@ class RoomApplication extends Model
      * - bed status is AVAILABLE, room is not MAINTENANCE/INACTIVE, building is ACTIVE
      * - room gender_type matches student gender
      * - no active or under_review contract currently occupies the bed
+     * - room's current active/under_review contracts strictly < room_types.capacity
      * Beds matching preferred_room_type_id are listed first.
      */
     public function getAvailableBedsForStudent(string $studentGender, ?int $preferredRoomTypeId = null): array
@@ -172,7 +176,7 @@ class RoomApplication extends Model
             "SELECT b.bed_id, b.bed_number,
                     r.room_id, r.room_number, r.floor_number, r.gender_type,
                     bl.building_code, bl.building_name,
-                    rt.room_type_id, rt.type_name, rt.monthly_fee
+                    rt.room_type_id, rt.type_name, rt.capacity, rt.monthly_fee
                FROM beds b
                JOIN rooms r ON r.room_id = b.room_id
                JOIN buildings bl ON bl.building_id = r.building_id
@@ -187,6 +191,13 @@ class RoomApplication extends Model
                      WHERE c.bed_id = b.bed_id
                        AND c.status IN ('active', 'under_review')
                 )
+                AND (
+                    SELECT COUNT(*)
+                      FROM contracts c2
+                      JOIN beds b2 ON b2.bed_id = c2.bed_id
+                     WHERE b2.room_id = r.room_id
+                       AND c2.status IN ('active', 'under_review')
+                ) < rt.capacity
               ORDER BY CASE WHEN rt.room_type_id = ? THEN 0 ELSE 1 END,
                        bl.building_code ASC,
                        r.room_number ASC,
@@ -194,6 +205,353 @@ class RoomApplication extends Model
         );
         $stmt->execute([$studentGender, $prefId]);
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Pending applications ordered by allocation priority:
+     * 1) Priority policy points DESC (priority_criteria.points)
+     * 2) Earliest submission time ASC (applied_at, then id)
+     */
+    public function getPendingForAutoAssign(int $periodId = 0): array
+    {
+        $sql = "SELECT ra.*,
+                       s.student_code, s.full_name AS student_name, s.gender AS student_gender,
+                       s.status AS student_status, s.faculty_id,
+                       f.faculty_code, f.faculty_name,
+                       rp.period_code, rp.period_name,
+                       rt.type_name AS preferred_room_type_name,
+                       pc.criteria_code, pc.criteria_name,
+                       COALESCE(pc.points, 0) AS priority_points
+                  FROM room_applications ra
+                  JOIN students s ON s.id = ra.student_id
+                  JOIN faculties f ON f.id = s.faculty_id
+                  JOIN registration_periods rp ON rp.id = ra.period_id
+                  LEFT JOIN room_types rt ON rt.room_type_id = ra.preferred_room_type_id
+                  LEFT JOIN priority_criteria pc ON pc.id = ra.priority_criteria_id
+                 WHERE ra.status = 'pending'";
+        $params = [];
+        if ($periodId > 0) {
+            $sql .= ' AND ra.period_id = ?';
+            $params[] = $periodId;
+        }
+        $sql .= ' ORDER BY COALESCE(pc.points, 0) DESC, ra.applied_at ASC, ra.id ASC';
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Count currently allocatable beds per gender (respecting room capacity and active contracts).
+     */
+    public function getAvailableBedSummary(): array
+    {
+        $rows = $this->db->query(
+            "SELECT UPPER(r.gender_type) AS gender_type, COUNT(*) AS free_beds
+               FROM beds b
+               JOIN rooms r ON r.room_id = b.room_id
+               JOIN buildings bl ON bl.building_id = r.building_id
+               JOIN room_types rt ON rt.room_type_id = r.room_type_id
+              WHERE b.status = 'AVAILABLE'
+                AND r.status IN ('AVAILABLE', 'OCCUPIED')
+                AND bl.status = 'ACTIVE'
+                AND NOT EXISTS (
+                    SELECT 1
+                      FROM contracts c
+                     WHERE c.bed_id = b.bed_id
+                       AND c.status IN ('active', 'under_review')
+                )
+                AND (
+                    SELECT COUNT(*)
+                      FROM contracts c2
+                      JOIN beds b2 ON b2.bed_id = c2.bed_id
+                     WHERE b2.room_id = r.room_id
+                       AND c2.status IN ('active', 'under_review')
+                ) < rt.capacity
+              GROUP BY UPPER(r.gender_type)"
+        )->fetchAll();
+
+        $summary = ['MALE' => 0, 'FEMALE' => 0];
+        foreach ($rows as $row) {
+            $g = $row['gender_type'];
+            if (isset($summary[$g])) {
+                $summary[$g] = (int) $row['free_beds'];
+            }
+        }
+        return $summary;
+    }
+
+    /**
+     * Select the highest-ranked available bed for a student based on:
+     * 1) Hard constraints: gender match, bed AVAILABLE, room/building active, no occupying contract, room count < capacity
+     * 2) Preferred room type (preferred_room_type_id)
+     * 3) Study program grouping (students.faculty_id):
+     *      Tier 0: room already occupied exclusively by students of the SAME faculty
+     *      Tier 1: empty room (starts a fresh room for this faculty)
+     *      Tier 2: room has at least one roommate from the SAME faculty
+     *      Tier 3: room with other faculties only (fallback)
+     * 4) Deterministic tie-breaker: building_code, room_number, bed_number
+     */
+    public function findBestAvailableBedForAutoAssign(
+        string $studentGender,
+        int $facultyId,
+        ?int $preferredRoomTypeId = null
+    ): ?array {
+        $prefId = $preferredRoomTypeId ?? 0;
+        $stmt = $this->db->prepare(
+            "SELECT *
+               FROM (
+                   SELECT b.bed_id, b.bed_number,
+                          r.room_id, r.room_number, r.floor_number, r.gender_type,
+                          bl.building_code, bl.building_name,
+                          rt.room_type_id, rt.type_name, rt.capacity, rt.monthly_fee,
+                          (SELECT COUNT(*)
+                             FROM contracts c2
+                             JOIN beds b2 ON b2.bed_id = c2.bed_id
+                            WHERE b2.room_id = r.room_id
+                              AND c2.status IN ('active', 'under_review')) AS occupied_count,
+                          (SELECT COUNT(*)
+                             FROM contracts c3
+                             JOIN beds b3 ON b3.bed_id = c3.bed_id
+                             JOIN students s3 ON s3.id = c3.student_id
+                            WHERE b3.room_id = r.room_id
+                              AND c3.status IN ('active', 'under_review')
+                              AND s3.faculty_id = ?) AS same_faculty_count
+                     FROM beds b
+                     JOIN rooms r ON r.room_id = b.room_id
+                     JOIN buildings bl ON bl.building_id = r.building_id
+                     JOIN room_types rt ON rt.room_type_id = r.room_type_id
+                    WHERE b.status = 'AVAILABLE'
+                      AND r.status IN ('AVAILABLE', 'OCCUPIED')
+                      AND bl.status = 'ACTIVE'
+                      AND UPPER(r.gender_type) = UPPER(?)
+                      AND NOT EXISTS (
+                          SELECT 1
+                            FROM contracts c
+                           WHERE c.bed_id = b.bed_id
+                             AND c.status IN ('active', 'under_review')
+                      )
+               ) AS candidates
+              WHERE occupied_count < capacity
+              ORDER BY CASE WHEN ? > 0 AND room_type_id = ? THEN 0 ELSE 1 END,
+                       CASE
+                           WHEN occupied_count > 0 AND same_faculty_count = occupied_count THEN 0
+                           WHEN occupied_count = 0 THEN 1
+                           WHEN same_faculty_count > 0 THEN 2
+                           ELSE 3
+                       END,
+                       building_code ASC,
+                       room_number ASC,
+                       bed_number ASC
+              LIMIT 1"
+        );
+        $stmt->execute([$facultyId, $studentGender, $prefId, $prefId]);
+        $bed = $stmt->fetch();
+        if ($bed === false) {
+            return null;
+        }
+
+        // Build human-readable match explanation for the allocation report
+        $reasons = [];
+        if ($prefId > 0 && (int) $bed['room_type_id'] === $prefId) {
+            $reasons[] = 'Preferred room type';
+        }
+        $occ  = (int) $bed['occupied_count'];
+        $same = (int) $bed['same_faculty_count'];
+        if ($occ > 0 && $same === $occ) {
+            $reasons[] = 'Same study program room';
+        } elseif ($occ === 0) {
+            $reasons[] = 'Empty room (new program group)';
+        } elseif ($same > 0) {
+            $reasons[] = 'Room has same-program peers';
+        } else {
+            $reasons[] = 'Available gender-matched room';
+        }
+        $bed['match_reason'] = implode(' + ', $reasons);
+
+        return $bed;
+    }
+
+    /**
+     * GĐ4 Core Feature: Automatic Room Allocation.
+     * Processes pending applications in priority order (points DESC, applied_at ASC),
+     * assigns each eligible student the best valid bed (gender + study program + preference + capacity),
+     * creates the contract and updates application/bed status atomically per application,
+     * and reports any unassigned applications when beds run out or students are ineligible.
+     */
+    public function autoAssignPendingApplications(int $periodId, string $startDate, string $endDate): array
+    {
+        $errors = [];
+        $startDt = DateTime::createFromFormat('Y-m-d', $startDate);
+        $endDt   = DateTime::createFromFormat('Y-m-d', $endDate);
+
+        if (!$startDt || $startDt->format('Y-m-d') !== $startDate) {
+            $errors['start_date'] = 'Start date must be a valid date (YYYY-MM-DD).';
+        }
+        if (!$endDt || $endDt->format('Y-m-d') !== $endDate) {
+            $errors['end_date'] = 'End date must be a valid date (YYYY-MM-DD).';
+        } elseif ($startDt && $endDt <= $startDt) {
+            $errors['end_date'] = 'End date must be strictly after start date.';
+        }
+
+        if ($periodId > 0 && !$this->rowExists('registration_periods', 'id', $periodId)) {
+            $errors['period_id'] = 'Selected registration period does not exist.';
+        }
+
+        if ($errors !== []) {
+            return ['ok' => false, 'errors' => $errors];
+        }
+
+        $queue         = $this->getPendingForAutoAssign($periodId);
+        $contractModel = new Contract();
+        $assigned      = [];
+        $unassigned    = [];
+
+        foreach ($queue as $appItem) {
+            $appId = (int) $appItem['id'];
+            try {
+                $this->db->beginTransaction();
+
+                // 1. Lock application and verify it is still pending
+                $stmtApp = $this->db->prepare('SELECT * FROM room_applications WHERE id = ? FOR UPDATE');
+                $stmtApp->execute([$appId]);
+                $app = $stmtApp->fetch();
+                if ($app === false || $app['status'] !== 'pending') {
+                    $this->db->rollBack();
+                    continue;
+                }
+
+                // 2. Lock student and verify eligibility (active, no existing active/under_review contract)
+                $stmtStudent = $this->db->prepare(
+                    'SELECT id, student_code, full_name, gender, faculty_id, status FROM students WHERE id = ? FOR UPDATE'
+                );
+                $stmtStudent->execute([(int) $app['student_id']]);
+                $student = $stmtStudent->fetch();
+                if ($student === false || $student['status'] !== 'active') {
+                    $this->db->rollBack();
+                    $unassigned[] = $appItem + [
+                        'reason' => 'Student status is "' . ($student['status'] ?? 'missing') . '" (must be active).',
+                    ];
+                    continue;
+                }
+
+                $stmtExisting = $this->db->prepare(
+                    "SELECT COUNT(*) FROM contracts WHERE student_id = ? AND status IN ('active', 'under_review') FOR UPDATE"
+                );
+                $stmtExisting->execute([(int) $student['id']]);
+                if ((int) $stmtExisting->fetchColumn() > 0) {
+                    $this->db->rollBack();
+                    $unassigned[] = $appItem + [
+                        'reason' => 'Student already holds an active or under-review contract.',
+                    ];
+                    continue;
+                }
+
+                // 3. Pick best valid available bed (gender + faculty_id + preferred room type + capacity)
+                $prefTypeId = $app['preferred_room_type_id'] !== null ? (int) $app['preferred_room_type_id'] : null;
+                $bestBed = $this->findBestAvailableBedForAutoAssign(
+                    $student['gender'],
+                    (int) $student['faculty_id'],
+                    $prefTypeId
+                );
+
+                if ($bestBed === null) {
+                    $this->db->rollBack();
+                    $unassigned[] = $appItem + [
+                        'reason' => 'No available ' . strtoupper($student['gender']) . ' bed remaining within room capacity.',
+                    ];
+                    continue;
+                }
+
+                $bedId = (int) $bestBed['bed_id'];
+
+                // 4. Lock chosen bed and re-verify bed availability & room capacity
+                $stmtLockBed = $this->db->prepare(
+                    "SELECT b.bed_id, b.status, rt.capacity
+                       FROM beds b
+                       JOIN rooms r ON r.room_id = b.room_id
+                       JOIN room_types rt ON rt.room_type_id = r.room_type_id
+                      WHERE b.bed_id = ?
+                      FOR UPDATE"
+                );
+                $stmtLockBed->execute([$bedId]);
+                $lockedBed = $stmtLockBed->fetch();
+
+                $stmtBedOcc = $this->db->prepare(
+                    "SELECT COUNT(*) FROM contracts WHERE bed_id = ? AND status IN ('active', 'under_review') FOR UPDATE"
+                );
+                $stmtBedOcc->execute([$bedId]);
+
+                $stmtRoomOcc = $this->db->prepare(
+                    "SELECT COUNT(*)
+                       FROM contracts c
+                       JOIN beds b ON b.bed_id = c.bed_id
+                      WHERE b.room_id = ? AND c.status IN ('active', 'under_review')
+                      FOR UPDATE"
+                );
+                $stmtRoomOcc->execute([(int) $bestBed['room_id']]);
+
+                if ($lockedBed === false
+                    || $lockedBed['status'] !== 'AVAILABLE'
+                    || (int) $stmtBedOcc->fetchColumn() > 0
+                    || (int) $stmtRoomOcc->fetchColumn() >= (int) $lockedBed['capacity']) {
+                    $this->db->rollBack();
+                    $unassigned[] = $appItem + [
+                        'reason' => 'Selected bed was occupied concurrently; please retry.',
+                    ];
+                    continue;
+                }
+
+                // 5. Generate contract code and create schema-locked contract
+                $contractCode = $contractModel->suggestNextCode();
+                $monthlyFee   = number_format((float) $bestBed['monthly_fee'], 2, '.', '');
+
+                $stmtInsert = $this->db->prepare(
+                    "INSERT INTO contracts (contract_code, student_id, bed_id, start_date, end_date, monthly_fee, status)
+                     VALUES (?, ?, ?, ?, ?, ?, 'active')"
+                );
+                $stmtInsert->execute([
+                    $contractCode,
+                    (int) $student['id'],
+                    $bedId,
+                    $startDate,
+                    $endDate,
+                    $monthlyFee,
+                ]);
+                $contractId = (int) $this->db->lastInsertId();
+
+                // 6. Approve application and sync bed/room status
+                $stmtApprove = $this->db->prepare("UPDATE room_applications SET status = 'approved' WHERE id = ?");
+                $stmtApprove->execute([$appId]);
+
+                Contract::syncBedAndRoomStatus($this->db, $bedId);
+
+                $this->db->commit();
+
+                $assigned[] = $appItem + [
+                    'contract_id'   => $contractId,
+                    'contract_code' => $contractCode,
+                    'building_code' => $bestBed['building_code'],
+                    'room_number'   => $bestBed['room_number'],
+                    'bed_number'    => (int) $bestBed['bed_number'],
+                    'room_type'     => $bestBed['type_name'],
+                    'monthly_fee'   => $monthlyFee,
+                    'match_reason'  => $bestBed['match_reason'],
+                ];
+            } catch (Throwable $e) {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+                throw $e;
+            }
+        }
+
+        return [
+            'ok'         => true,
+            'total'      => count($assigned) + count($unassigned),
+            'assigned'   => $assigned,
+            'unassigned' => $unassigned,
+        ];
     }
 
     public function existsStudentPeriod(int $studentId, int $periodId, ?int $exceptId = null): bool
@@ -384,14 +742,16 @@ class RoomApplication extends Model
                 return ['ok' => false, 'errors' => ['contract_code' => 'This contract code already exists.']];
             }
 
-            // 4. Lock and verify bed is available, room/building active, gender matches, and no occupying contract exists
+            // 4. Lock and verify bed is available, room/building active, gender matches, and capacity not exceeded
             $stmtBed = $this->db->prepare(
                 'SELECT b.bed_id, b.room_id, b.status AS bed_status,
                         r.room_number, r.gender_type, r.status AS room_status,
-                        bl.status AS building_status
+                        bl.status AS building_status,
+                        rt.capacity
                    FROM beds b
                    JOIN rooms r ON r.room_id = b.room_id
                    JOIN buildings bl ON bl.building_id = r.building_id
+                   JOIN room_types rt ON rt.room_type_id = r.room_type_id
                   WHERE b.bed_id = ?
                   FOR UPDATE'
             );
@@ -419,6 +779,19 @@ class RoomApplication extends Model
             if ((int) $stmtBedContract->fetchColumn() > 0) {
                 $this->db->rollBack();
                 return ['ok' => false, 'errors' => ['bed_id' => 'Selected bed is already occupied by an active or under-review contract.']];
+            }
+
+            $stmtRoomCount = $this->db->prepare(
+                "SELECT COUNT(*)
+                   FROM contracts c
+                   JOIN beds b ON b.bed_id = c.bed_id
+                  WHERE b.room_id = ? AND c.status IN ('active', 'under_review')
+                  FOR UPDATE"
+            );
+            $stmtRoomCount->execute([(int) $bed['room_id']]);
+            if ((int) $stmtRoomCount->fetchColumn() >= (int) $bed['capacity']) {
+                $this->db->rollBack();
+                return ['ok' => false, 'errors' => ['bed_id' => 'Selected room has already reached its maximum capacity (' . (int) $bed['capacity'] . ' beds).']];
             }
 
             // 5. Create contract
