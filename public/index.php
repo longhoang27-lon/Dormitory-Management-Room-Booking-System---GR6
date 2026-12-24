@@ -74,6 +74,9 @@ $router->post('/room-applications/create', 'RoomApplicationController@create');
 $router->get('/room-applications/edit', 'RoomApplicationController@edit');
 $router->post('/room-applications/edit', 'RoomApplicationController@edit');
 $router->post('/room-applications/delete', 'RoomApplicationController@delete');
+$router->get('/room-applications/approve', 'RoomApplicationController@approve');
+$router->post('/room-applications/approve', 'RoomApplicationController@approve');
+$router->post('/room-applications/reject', 'RoomApplicationController@reject');
 
 try {
     $router->dispatch();

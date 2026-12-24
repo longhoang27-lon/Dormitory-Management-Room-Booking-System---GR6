@@ -81,6 +81,17 @@
             <td><?= e($a['applied_at']) ?></td>
             <td><span class="badge <?= e($badgeClass) ?>"><?= e($a['status']) ?></span></td>
             <td class="actions">
+                <?php if ($a['status'] === 'pending'): ?>
+                    <a class="btn btn-small btn-success" href="<?= url('/room-applications/approve?id=' . (int) $a['id']) ?>">
+                        Approve &amp; Assign Bed
+                    </a>
+                    <form method="post" action="<?= url('/room-applications/reject') ?>" class="inline"
+                          onsubmit="return confirm('Reject application <?= e($a['application_code']) ?>?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+                        <button type="submit" class="btn btn-small btn-warning">Reject</button>
+                    </form>
+                <?php endif; ?>
                 <a class="btn btn-small" href="<?= url('/room-applications/edit?id=' . (int) $a['id']) ?>">Edit</a>
                 <form method="post" action="<?= url('/room-applications/delete') ?>" class="inline"
                       onsubmit="return confirm('Delete application <?= e($a['application_code']) ?>?');">

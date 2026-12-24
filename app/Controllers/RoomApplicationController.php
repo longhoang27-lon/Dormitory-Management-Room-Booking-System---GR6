@@ -1,7 +1,8 @@
 <?php
 /**
  * RoomApplicationController (Module 3 - Viet).
- * Full CRUD for room_applications (admin only).
+ * Full CRUD for room_applications plus core business workflow:
+ * "Approve Application & Assign Available Bed" -> auto-create contract in a PDO transaction.
  */
 class RoomApplicationController extends Controller
 {
@@ -137,6 +138,84 @@ class RoomApplicationController extends Controller
             } else {
                 throw $e;
             }
+        }
+        $this->redirect('/room-applications');
+    }
+
+    // Core business workflow: approve pending application, pick an available bed, auto-create contract
+    public function approve(): void
+    {
+        $id  = (int) ($_SERVER['REQUEST_METHOD'] === 'POST' ? $this->postId() : ($_GET['id'] ?? 0));
+        $app = $this->applications->findWithDetails($id);
+        if ($app === null) {
+            flash('error', 'Room application not found.');
+            $this->redirect('/room-applications');
+        }
+        if ($app['status'] !== 'pending') {
+            flash('error', 'Only pending applications can be approved.');
+            $this->redirect('/room-applications');
+        }
+
+        $availableBeds = $this->applications->getAvailableBedsForStudent(
+            $app['student_gender'],
+            $app['preferred_room_type_id'] !== null ? (int) $app['preferred_room_type_id'] : null
+        );
+
+        $defaultStart = date('Y-m-d');
+        $defaultEnd   = date('Y-m-d', strtotime('+5 months'));
+        $defaultFee   = !empty($availableBeds) ? $availableBeds[0]['monthly_fee'] : ($app['preferred_monthly_fee'] ?? '');
+
+        $data = [
+            'id'            => $id,
+            'contract_code' => (new Contract())->suggestNextCode(),
+            'bed_id'        => !empty($availableBeds) ? (int) $availableBeds[0]['bed_id'] : 0,
+            'start_date'    => $defaultStart,
+            'end_date'      => $defaultEnd,
+            'monthly_fee'   => $defaultFee,
+            'status'        => 'active',
+        ];
+        $errors = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            csrf_check();
+            $data = [
+                'id'            => $id,
+                'contract_code' => trim($_POST['contract_code'] ?? ''),
+                'bed_id'        => (int) ($_POST['bed_id'] ?? 0),
+                'start_date'    => trim($_POST['start_date'] ?? ''),
+                'end_date'      => trim($_POST['end_date'] ?? ''),
+                'monthly_fee'   => trim((string) ($_POST['monthly_fee'] ?? '')),
+                'status'        => $_POST['status'] ?? 'active',
+            ];
+
+            $result = $this->applications->approveAndCreateContract($id, $data);
+            if ($result['ok']) {
+                flash(
+                    'success',
+                    'Application ' . $app['application_code'] . ' approved and contract ' . $result['contract_code'] . ' created.'
+                );
+                $this->redirect('/contracts');
+            }
+            $errors = $result['errors'];
+        }
+
+        $this->view('room_applications/approve', [
+            'title'         => 'Approve Application & Assign Bed',
+            'app'           => $app,
+            'availableBeds' => $availableBeds,
+            'data'          => $data,
+            'errors'        => $errors,
+        ]);
+    }
+
+    public function reject(): void
+    {
+        csrf_check();
+        $id = $this->postId();
+        if ($this->applications->rejectPending($id)) {
+            flash('success', 'Room application rejected.');
+        } else {
+            flash('error', 'Application not found or no longer pending.');
         }
         $this->redirect('/room-applications');
     }
