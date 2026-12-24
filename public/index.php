@@ -68,6 +68,13 @@ $router->get('/check-records/edit', 'CheckRecordController@edit');
 $router->post('/check-records/edit', 'CheckRecordController@edit');
 $router->post('/check-records/delete', 'CheckRecordController@delete');
 
+$router->get('/room-applications', 'RoomApplicationController@index');
+$router->get('/room-applications/create', 'RoomApplicationController@create');
+$router->post('/room-applications/create', 'RoomApplicationController@create');
+$router->get('/room-applications/edit', 'RoomApplicationController@edit');
+$router->post('/room-applications/edit', 'RoomApplicationController@edit');
+$router->post('/room-applications/delete', 'RoomApplicationController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
