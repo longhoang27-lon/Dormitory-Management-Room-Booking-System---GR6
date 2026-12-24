@@ -39,6 +39,14 @@ $router->post('/students/delete', 'StudentController@delete');
 
 // ---- Add the routes of your own tables below, same pattern ----
 
+// ---- Module 3: Registration & Contracts (Viet) ----
+$router->get('/registration-periods', 'RegistrationPeriodController@index');
+$router->get('/registration-periods/create', 'RegistrationPeriodController@create');
+$router->post('/registration-periods/create', 'RegistrationPeriodController@create');
+$router->get('/registration-periods/edit', 'RegistrationPeriodController@edit');
+$router->post('/registration-periods/edit', 'RegistrationPeriodController@edit');
+$router->post('/registration-periods/delete', 'RegistrationPeriodController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
