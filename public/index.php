@@ -57,6 +57,20 @@ $router->post('/documents/delete', 'StudentDocumentController@delete');
 $router->post('/documents/approve', 'StudentDocumentController@approve');
 $router->post('/documents/reject', 'StudentDocumentController@reject');
 
+// ---- Roles and faculties (Long, GĐ3B) / Vai trò và khoa (Long, GĐ3B) ----
+$router->get('/roles', 'RoleController@index');
+$router->get('/roles/create', 'RoleController@create');
+$router->post('/roles/create', 'RoleController@create');
+$router->get('/roles/edit', 'RoleController@edit');
+$router->post('/roles/edit', 'RoleController@edit');
+$router->post('/roles/delete', 'RoleController@delete');
+$router->get('/faculties', 'FacultyController@index');
+$router->get('/faculties/create', 'FacultyController@create');
+$router->post('/faculties/create', 'FacultyController@create');
+$router->get('/faculties/edit', 'FacultyController@edit');
+$router->post('/faculties/edit', 'FacultyController@edit');
+$router->post('/faculties/delete', 'FacultyController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
