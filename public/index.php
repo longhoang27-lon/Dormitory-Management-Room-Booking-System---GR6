@@ -47,6 +47,16 @@ $router->get('/users/edit', 'UserController@edit');
 $router->post('/users/edit', 'UserController@edit');
 $router->post('/users/delete', 'UserController@delete');
 
+// ---- Student documents (Long) / Giấy tờ sinh viên (Long) ----
+$router->get('/documents', 'StudentDocumentController@index');
+$router->get('/documents/create', 'StudentDocumentController@create');
+$router->post('/documents/create', 'StudentDocumentController@create');
+$router->get('/documents/edit', 'StudentDocumentController@edit');
+$router->post('/documents/edit', 'StudentDocumentController@edit');
+$router->post('/documents/delete', 'StudentDocumentController@delete');
+$router->post('/documents/approve', 'StudentDocumentController@approve');
+$router->post('/documents/reject', 'StudentDocumentController@reject');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
