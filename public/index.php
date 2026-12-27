@@ -39,6 +39,14 @@ $router->post('/students/delete', 'StudentController@delete');
 
 // ---- Add the routes of your own tables below, same pattern ----
 
+// ---- Users (accounts, Long) / Tài khoản (Long) ----
+$router->get('/users', 'UserController@index');
+$router->get('/users/create', 'UserController@create');
+$router->post('/users/create', 'UserController@create');
+$router->get('/users/edit', 'UserController@edit');
+$router->post('/users/edit', 'UserController@edit');
+$router->post('/users/delete', 'UserController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {

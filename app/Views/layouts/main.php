@@ -16,6 +16,7 @@
         <a href="<?= url('/') ?>">Dashboard</a>
         <?php if (Auth::isAdmin()): ?>
             <a href="<?= url('/students') ?>">Students</a>
+            <a href="<?= url('/users') ?>">Accounts</a>
             <!-- Each member adds the links of his/her own tables here -->
         <?php endif; ?>
         <span class="who"><?= e($user['username']) ?> (<?= e($user['role']) ?>)</span>
