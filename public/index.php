@@ -39,6 +39,17 @@ $router->post('/students/delete', 'StudentController@delete');
 
 // ---- Add the routes of your own tables below, same pattern ----
 
+// Meter Reading routes
+$router->get('/meter-readings', 'MeterReadingController@index');
+
+$router->get('/meter-readings/create', 'MeterReadingController@create');
+$router->post('/meter-readings/create', 'MeterReadingController@create');
+
+$router->get('/meter-readings/edit', 'MeterReadingController@edit');
+$router->post('/meter-readings/edit', 'MeterReadingController@edit');
+
+$router->post('/meter-readings/delete', 'MeterReadingController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
