@@ -18,6 +18,7 @@
     <a href="<?= url('/students') ?>">Students</a>
     <a href="<?= url('/meter-readings') ?>">Meter Readings</a>
     <a href="<?= url('/invoices') ?>">Invoices</a>
+    <a href="<?= url('/payments') ?>">Payments</a>
     <!-- Other members add their links here -->
         <?php endif; ?>
         <span class="who"><?= e($user['username']) ?> (<?= e($user['role']) ?>)</span>

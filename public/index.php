@@ -61,6 +61,17 @@ $router->post('/invoices/edit', 'InvoiceController@edit');
 
 $router->post('/invoices/delete', 'InvoiceController@delete');
 
+// Payment routes
+$router->get('/payments', 'PaymentController@index');
+
+$router->get('/payments/create', 'PaymentController@create');
+$router->post('/payments/create', 'PaymentController@create');
+
+$router->get('/payments/edit', 'PaymentController@edit');
+$router->post('/payments/edit', 'PaymentController@edit');
+
+$router->post('/payments/delete', 'PaymentController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
