@@ -39,6 +39,38 @@ $router->post('/students/delete', 'StudentController@delete');
 
 // ---- Add the routes of your own tables below, same pattern ----
 
+// ---- Users (accounts, Long) ----
+$router->get('/users', 'UserController@index');
+$router->get('/users/create', 'UserController@create');
+$router->post('/users/create', 'UserController@create');
+$router->get('/users/edit', 'UserController@edit');
+$router->post('/users/edit', 'UserController@edit');
+$router->post('/users/delete', 'UserController@delete');
+
+// ---- Student documents (Long) ----
+$router->get('/documents', 'StudentDocumentController@index');
+$router->get('/documents/create', 'StudentDocumentController@create');
+$router->post('/documents/create', 'StudentDocumentController@create');
+$router->get('/documents/edit', 'StudentDocumentController@edit');
+$router->post('/documents/edit', 'StudentDocumentController@edit');
+$router->post('/documents/delete', 'StudentDocumentController@delete');
+$router->post('/documents/approve', 'StudentDocumentController@approve');
+$router->post('/documents/reject', 'StudentDocumentController@reject');
+
+// ---- Roles and faculties (Long) ----
+$router->get('/roles', 'RoleController@index');
+$router->get('/roles/create', 'RoleController@create');
+$router->post('/roles/create', 'RoleController@create');
+$router->get('/roles/edit', 'RoleController@edit');
+$router->post('/roles/edit', 'RoleController@edit');
+$router->post('/roles/delete', 'RoleController@delete');
+$router->get('/faculties', 'FacultyController@index');
+$router->get('/faculties/create', 'FacultyController@create');
+$router->post('/faculties/create', 'FacultyController@create');
+$router->get('/faculties/edit', 'FacultyController@edit');
+$router->post('/faculties/edit', 'FacultyController@edit');
+$router->post('/faculties/delete', 'FacultyController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
