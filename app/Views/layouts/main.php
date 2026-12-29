@@ -15,8 +15,10 @@
     <nav class="menu">
         <a href="<?= url('/') ?>">Dashboard</a>
         <?php if (Auth::isAdmin()): ?>
-            <a href="<?= url('/students') ?>">Students</a>
-            <!-- Each member adds the links of his/her own tables here -->
+    <a href="<?= url('/students') ?>">Students</a>
+    <a href="<?= url('/meter-readings') ?>">Meter Readings</a>
+    <a href="<?= url('/invoices') ?>">Invoices</a>
+    <!-- Other members add their links here -->
         <?php endif; ?>
         <span class="who"><?= e($user['username']) ?> (<?= e($user['role']) ?>)</span>
         <form method="post" action="<?= url('/logout') ?>" class="inline">

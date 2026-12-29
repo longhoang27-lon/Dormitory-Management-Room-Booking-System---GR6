@@ -50,6 +50,17 @@ $router->post('/meter-readings/edit', 'MeterReadingController@edit');
 
 $router->post('/meter-readings/delete', 'MeterReadingController@delete');
 
+// Invoice routes
+$router->get('/invoices', 'InvoiceController@index');
+
+$router->get('/invoices/create', 'InvoiceController@create');
+$router->post('/invoices/create', 'InvoiceController@create');
+
+$router->get('/invoices/edit', 'InvoiceController@edit');
+$router->post('/invoices/edit', 'InvoiceController@edit');
+
+$router->post('/invoices/delete', 'InvoiceController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
