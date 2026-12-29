@@ -72,6 +72,22 @@ $router->post('/payments/edit', 'PaymentController@edit');
 
 $router->post('/payments/delete', 'PaymentController@delete');
 
+// Violation Type routes
+$router->get('/violation-types', 'ViolationTypeController@index');
+$router->get('/violation-types/create', 'ViolationTypeController@create');
+$router->post('/violation-types/create', 'ViolationTypeController@create');
+$router->get('/violation-types/edit', 'ViolationTypeController@edit');
+$router->post('/violation-types/edit', 'ViolationTypeController@edit');
+$router->post('/violation-types/toggle', 'ViolationTypeController@toggle');
+
+// Violation Record routes
+$router->get('/violation-records', 'ViolationRecordController@index');
+$router->get('/violation-records/create', 'ViolationRecordController@create');
+$router->post('/violation-records/create', 'ViolationRecordController@create');
+$router->get('/violation-records/edit', 'ViolationRecordController@edit');
+$router->post('/violation-records/edit', 'ViolationRecordController@edit');
+$router->post('/violation-records/delete', 'ViolationRecordController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {

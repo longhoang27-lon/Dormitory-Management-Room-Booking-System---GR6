@@ -19,6 +19,8 @@
     <a href="<?= url('/meter-readings') ?>">Meter Readings</a>
     <a href="<?= url('/invoices') ?>">Invoices</a>
     <a href="<?= url('/payments') ?>">Payments</a>
+    <a href="<?= url('/violation-types') ?>">Violation Types</a>
+    <a href="<?= url('/violation-records') ?>">Violation Records</a>
     <!-- Other members add their links here -->
         <?php endif; ?>
         <span class="who"><?= e($user['username']) ?> (<?= e($user['role']) ?>)</span>
