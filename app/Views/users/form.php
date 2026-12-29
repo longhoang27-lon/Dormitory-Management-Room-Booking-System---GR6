@@ -1,6 +1,5 @@
 <?php
 // One form for both Add and Edit. The password boxes are always empty.
-// 1 form dùng chung cho Thêm và Sửa. Ô mật khẩu luôn để trống.
 $err = fn(string $f) => isset($errors[$f]) ? '<small class="error">' . e($errors[$f]) . '</small>' : '<small class="error"></small>';
 $isEdit = !empty($data['id']);
 ?>
@@ -43,7 +42,7 @@ $isEdit = !empty($data['id']);
     </div>
 
     <div class="field">
-        <!-- Required only when adding / Chỉ bắt buộc khi thêm mới -->
+        <!-- Required only when adding -->
         <label for="password">Password <?= $isEdit ? '(leave empty to keep)' : '*' ?></label>
         <input id="password" name="password" type="password" autocomplete="new-password"
                pattern=".{8,72}" data-message="Password must be 8-72 characters." maxlength="72" <?= $isEdit ? '' : 'required' ?>>

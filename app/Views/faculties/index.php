@@ -1,6 +1,5 @@
 <?php
 // Faculties list with the number of students in each one.
-// Danh sách khoa kèm số sinh viên của mỗi khoa.
 ?>
 <div class="page-head">
     <h1>Faculties</h1>
@@ -29,7 +28,7 @@
             <td><?= e($f['created_at']) ?></td>
             <td class="actions">
                 <a class="btn btn-small" href="<?= url('/faculties/edit?id=' . (int) $f['id']) ?>">Edit</a>
-                <!-- Delete is a POST form, never a GET link / Xoá bằng form POST, không dùng link GET -->
+                <!-- Delete is a POST form, never a GET link -->
                 <form method="post" action="<?= url('/faculties/delete') ?>" class="inline"
                       onsubmit="return confirm('Delete faculty <?= e($f['faculty_code']) ?>?');">
                     <?= csrf_field() ?>

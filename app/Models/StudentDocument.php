@@ -1,25 +1,21 @@
 <?php
 /**
  * StudentDocument model - table "student_documents" (papers a student hands in).
- * Model StudentDocument - bảng "student_documents" (giấy tờ sinh viên nộp).
  *
  * "status" is NOT in $fillable on purpose: a form can never set approved / rejected.
  * Only approve() and reject() below change it, and only for a pending document.
- * Cố ý KHÔNG để "status" trong $fillable: form không bao giờ đặt được approved / rejected.
- * Chỉ approve() và reject() bên dưới đổi được, và chỉ với giấy tờ đang pending.
  */
 class StudentDocument extends Model
 {
     protected string $table = 'student_documents';
     protected array $fillable = ['student_id', 'document_type', 'file_name', 'submitted_date', 'note'];
 
-    // Same values as the ENUMs in database.sql / Giống các giá trị ENUM trong database.sql
+    // Same values as the ENUMs in database.sql
     public const TYPES = ['id_card', 'health_certificate', 'photo', 'priority_proof'];
     public const STATUSES = ['pending', 'approved', 'rejected'];
     public const FILE_PATTERN = '[A-Za-z0-9_.\-]+\.(pdf|jpg|jpeg|png)';
 
     // List with the student code + name (JOIN), search and status filter
-    // Danh sách kèm mã + tên sinh viên (JOIN), có tìm kiếm và lọc theo trạng thái
     public function allWithStudent(string $keyword = '', string $status = ''): array
     {
         $sql = 'SELECT d.*, s.student_code, s.full_name
@@ -39,7 +35,6 @@ class StudentDocument extends Model
             $sql .= ' WHERE ' . implode(' AND ', $where);
         }
         // Pending first, so the admin sees what still needs a decision
-        // Pending lên đầu, để admin thấy ngay giấy tờ còn chờ duyệt
         $sql .= " ORDER BY FIELD(d.status, 'pending', 'rejected', 'approved'), d.submitted_date DESC, d.id DESC";
         $stmt = $this->db->prepare($sql);
         $stmt->execute($params);
@@ -47,7 +42,6 @@ class StudentDocument extends Model
     }
 
     // Approve a PENDING document. false = not found or already decided.
-    // Duyệt 1 giấy tờ ĐANG pending. false = không tìm thấy hoặc đã duyệt / từ chối rồi.
     public function approve(int $id): bool
     {
         $stmt = $this->db->prepare(
@@ -58,7 +52,6 @@ class StudentDocument extends Model
     }
 
     // Reject a PENDING document; the reason is saved in "note" so the student knows why.
-    // Từ chối 1 giấy tờ ĐANG pending; lý do lưu vào "note" để sinh viên biết vì sao.
     public function reject(int $id, string $reason): bool
     {
         $stmt = $this->db->prepare(
@@ -68,7 +61,7 @@ class StudentDocument extends Model
         return $stmt->rowCount() > 0;
     }
 
-    // Server-side validation for the Add / Edit form / Kiểm tra phía server cho form Thêm / Sửa
+    // Server-side validation for the Add / Edit form
     public function validate(array $data, ?int $id = null): array
     {
         $errors = [];
@@ -83,7 +76,6 @@ class StudentDocument extends Model
         }
 
         // Only the file name is stored (VARCHAR 255), there is no real upload yet
-        // Chỉ lưu tên file (VARCHAR 255), chưa có upload file thật
         $file = trim($data['file_name'] ?? '');
         if (mb_strlen($file) > 255 || !preg_match('/^' . self::FILE_PATTERN . '$/', $file)) {
             $errors['file_name'] = 'File name: letters, digits, "_", "-" or ".", ending in .pdf, .jpg, .jpeg or .png (lowercase).';

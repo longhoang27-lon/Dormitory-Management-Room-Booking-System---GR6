@@ -1,14 +1,13 @@
 <?php
 /**
  * UserController - CRUD for login accounts (table "users"). Admin only.
- * UserController - CRUD tài khoản đăng nhập (bảng "users"). Chỉ admin dùng.
- * Routes (see public/index.php) / Các route (xem public/index.php):
- *   GET  /users          index()   list + search          / danh sách + tìm kiếm
- *   GET  /users/create   create()  empty form             / form trống
- *   POST /users/create   create()  validate + insert      / kiểm tra + thêm
- *   GET  /users/edit     edit()    form filled with ?id=  / form có sẵn dữ liệu theo ?id=
- *   POST /users/edit     edit()    validate + update      / kiểm tra + cập nhật
- *   POST /users/delete   delete()  delete (POST only)     / xoá (chỉ bằng POST)
+ * Routes (see public/index.php):
+ *   GET  /users          index()   list + search
+ *   GET  /users/create   create()  empty form
+ *   POST /users/create   create()  validate + insert
+ *   GET  /users/edit     edit()    form filled with ?id=
+ *   POST /users/edit     edit()    validate + update
+ *   POST /users/delete   delete()  delete (POST only)
  */
 class UserController extends Controller
 {
@@ -42,7 +41,6 @@ class UserController extends Controller
 
             if (empty($errors)) {
                 // Hash the password, never store the plain text
-                // Băm mật khẩu, không bao giờ lưu mật khẩu gốc
                 $data['password_hash'] = password_hash($data['password'], PASSWORD_DEFAULT);
                 $this->users->create($data);
                 flash('success', 'Account added.');
@@ -62,7 +60,7 @@ class UserController extends Controller
             $this->redirect('/users');
         }
 
-        unset($user['password_hash']); // never send the hash to the view / không gửi mã băm ra view
+        unset($user['password_hash']); // never send the hash to the view
         $data = $user;
         $errors = [];
 
@@ -70,11 +68,10 @@ class UserController extends Controller
             csrf_check();
             $data = $this->formData() + ['id' => $id];
             $errors = $this->users->validate($data, $id);
-            $errors += $this->selfProtection($id, $data); // rules for your own account / quy tắc cho tài khoản của chính mình
+            $errors += $this->selfProtection($id, $data); // rules for your own account
 
             if (empty($errors)) {
                 // Empty password box = keep the old password (password_hash is not sent)
-                // Ô mật khẩu để trống = giữ mật khẩu cũ (không gửi password_hash)
                 if ($data['password'] !== '') {
                     $data['password_hash'] = password_hash($data['password'], PASSWORD_DEFAULT);
                 }
@@ -93,7 +90,6 @@ class UserController extends Controller
         $id = $this->postId();
 
         // You cannot delete the account you are logged in with
-        // Không được xoá tài khoản đang đăng nhập
         if ($id === (int) Auth::user()['id']) {
             flash('error', 'You cannot delete your own account.');
             $this->redirect('/users');
@@ -107,13 +103,11 @@ class UserController extends Controller
             }
         } catch (PDOException $e) {
             // 1451 = a child row still points here (maintenance_requests, violation_records use RESTRICT)
-            // 1451 = còn dòng ở bảng khác trỏ tới (maintenance_requests, violation_records để RESTRICT)
             // students.user_id uses SET NULL, so a linked student only loses the link.
-            // students.user_id để SET NULL, nên sinh viên gắn với tài khoản chỉ mất liên kết.
             if (($e->errorInfo[1] ?? 0) == 1451) {
                 flash('error', 'Cannot delete: this account is used in maintenance requests or violation records. Lock it instead.');
             } else {
-                throw $e; // other errors go to the 500 page / lỗi khác chuyển sang trang 500
+                throw $e; // other errors go to the 500 page
             }
         }
         $this->redirect('/users');
@@ -122,8 +116,6 @@ class UserController extends Controller
     /**
      * You cannot lock your OWN account or take away your own admin role,
      * so the system always keeps the admin who is using it.
-     * Không được khoá CHÍNH tài khoản của mình hay bỏ vai trò admin của mình,
-     * để hệ thống luôn còn admin đang dùng nó.
      */
     private function selfProtection(int $id, array $data): array
     {
@@ -139,7 +131,7 @@ class UserController extends Controller
 
     private function showForm(string $title, string $path, array $data, array $errors): void
     {
-        unset($data['password'], $data['password_confirm']); // never print a password back / không in lại mật khẩu
+        unset($data['password'], $data['password_confirm']); // never print a password back
         $this->view('users/form', [
             'title'  => $title,
             'action' => url($path),
@@ -150,7 +142,6 @@ class UserController extends Controller
     }
 
     // Read only the fields this form owns (never trust the whole $_POST)
-    // Chỉ đọc các ô của form này (không tin toàn bộ $_POST)
     private function formData(): array
     {
         return [

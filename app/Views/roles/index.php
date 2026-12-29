@@ -1,6 +1,5 @@
 <?php
 // Roles list. admin and student have no Delete button (the code needs them).
-// Danh sách vai trò. admin và student không có nút Delete (code cần 2 vai trò này).
 ?>
 <div class="page-head">
     <h1>Roles</h1>
@@ -25,7 +24,7 @@
             <td class="actions">
                 <a class="btn btn-small" href="<?= url('/roles/edit?id=' . (int) $r['id']) ?>">Edit</a>
                 <?php if (!$system): ?>
-                    <!-- Delete is a POST form, never a GET link / Xoá bằng form POST, không dùng link GET -->
+                    <!-- Delete is a POST form, never a GET link -->
                     <form method="post" action="<?= url('/roles/delete') ?>" class="inline"
                           onsubmit="return confirm('Delete role <?= e($r['role_name']) ?>?');">
                         <?= csrf_field() ?>

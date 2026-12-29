@@ -1,6 +1,5 @@
 <?php
 // List of accounts. $users comes from User::allWithRole() (no password_hash in it).
-// Danh sách tài khoản. $users lấy từ User::allWithRole() (không có password_hash).
 ?>
 <div class="page-head">
     <h1>Accounts</h1>
@@ -33,7 +32,7 @@
             <td class="actions">
                 <a class="btn btn-small" href="<?= url('/users/edit?id=' . (int) $u['id']) ?>">Edit</a>
                 <?php if ((int) $u['id'] !== $me): ?>
-                    <!-- Delete is a POST form, never a GET link / Xoá bằng form POST, không dùng link GET -->
+                    <!-- Delete is a POST form, never a GET link -->
                     <form method="post" action="<?= url('/users/delete') ?>" class="inline"
                           onsubmit="return confirm('Delete account <?= e($u['username']) ?>?');">
                         <?= csrf_field() ?>

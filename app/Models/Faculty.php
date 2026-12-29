@@ -1,7 +1,6 @@
 <?php
 /**
  * Faculty model - table "faculties" (study programs, also used by room allocation).
- * Model Faculty - bảng "faculties" (khoa / chương trình học, cũng dùng khi xếp phòng).
  */
 class Faculty extends Model
 {
@@ -9,7 +8,6 @@ class Faculty extends Model
     protected array $fillable = ['faculty_code', 'faculty_name'];
 
     // List with how many students each faculty has, optional search
-    // Danh sách kèm số sinh viên của mỗi khoa, có tìm kiếm
     public function allWithStudentCount(string $keyword = ''): array
     {
         $sql = 'SELECT f.*, COUNT(s.id) AS student_count
@@ -26,12 +24,12 @@ class Faculty extends Model
         return $stmt->fetchAll();
     }
 
-    // Server-side validation / Kiểm tra phía server
+    // Server-side validation
     public function validate(array $data, ?int $id = null): array
     {
         $errors = [];
 
-        // Code: 2-10 capital letters or digits, e.g. MIS / Mã: 2-10 chữ in hoa hoặc số, vd. MIS
+        // Code: 2-10 capital letters or digits, e.g. MIS
         $code = trim($data['faculty_code'] ?? '');
         if (!preg_match('/^[A-Z0-9]{2,10}$/', $code)) {
             $errors['faculty_code'] = 'Code: 2-10 capital letters or digits (e.g. MIS).';

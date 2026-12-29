@@ -1,8 +1,7 @@
 <?php
 /**
  * RoleController - CRUD for table "roles". Admin only.
- * RoleController - CRUD bảng "roles". Chỉ admin dùng.
- * Routes / Các route: GET /roles, GET|POST /roles/create, GET|POST /roles/edit, POST /roles/delete
+ * Routes: GET /roles, GET|POST /roles/create, GET|POST /roles/edit, POST /roles/delete
  */
 class RoleController extends Controller
 {
@@ -69,7 +68,7 @@ class RoleController extends Controller
         $this->view('roles/form', [
             'title' => 'Edit role', 'action' => url('/roles/edit'),
             'data' => $data, 'errors' => $errors,
-            'locked' => $this->roles->isSystemRole($role), // name box read-only / ô tên chỉ đọc
+            'locked' => $this->roles->isSystemRole($role), // name box read-only
         ]);
     }
 
@@ -88,7 +87,6 @@ class RoleController extends Controller
                 flash('success', 'Role deleted.');
             } catch (PDOException $e) {
                 // 1451 = accounts still use this role (users.role_id is ON DELETE RESTRICT)
-                // 1451 = còn tài khoản dùng vai trò này (users.role_id để ON DELETE RESTRICT)
                 if (($e->errorInfo[1] ?? 0) == 1451) {
                     flash('error', 'Cannot delete: some accounts still use this role.');
                 } else {
@@ -99,7 +97,7 @@ class RoleController extends Controller
         $this->redirect('/roles');
     }
 
-    // Read only the fields this form owns / Chỉ đọc các ô của form này
+    // Read only the fields this form owns
     private function formData(): array
     {
         return [

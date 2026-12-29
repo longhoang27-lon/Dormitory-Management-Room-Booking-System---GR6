@@ -1,8 +1,7 @@
 <?php
 /**
  * FacultyController - CRUD for table "faculties". Admin only.
- * FacultyController - CRUD bảng "faculties". Chỉ admin dùng.
- * Routes / Các route: GET /faculties, GET|POST /faculties/create, GET|POST /faculties/edit, POST /faculties/delete
+ * Routes: GET /faculties, GET|POST /faculties/create, GET|POST /faculties/edit, POST /faculties/delete
  */
 class FacultyController extends Controller
 {
@@ -87,7 +86,6 @@ class FacultyController extends Controller
             }
         } catch (PDOException $e) {
             // 1451 = students still belong to this faculty (students.faculty_id is ON DELETE RESTRICT)
-            // 1451 = còn sinh viên thuộc khoa này (students.faculty_id để ON DELETE RESTRICT)
             if (($e->errorInfo[1] ?? 0) == 1451) {
                 flash('error', 'Cannot delete: some students still belong to this faculty.');
             } else {
@@ -97,7 +95,7 @@ class FacultyController extends Controller
         $this->redirect('/faculties');
     }
 
-    // Read only the fields this form owns / Chỉ đọc các ô của form này
+    // Read only the fields this form owns
     private function formData(): array
     {
         return [

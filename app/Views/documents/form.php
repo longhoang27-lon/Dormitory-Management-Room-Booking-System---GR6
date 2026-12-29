@@ -1,6 +1,5 @@
 <?php
 // One form for Add and Edit. No "status" box: status changes only through Approve / Reject.
-// 1 form cho Thêm và Sửa. Không có ô "status": trạng thái chỉ đổi qua nút Approve / Reject.
 $err = fn(string $f) => isset($errors[$f]) ? '<small class="error">' . e($errors[$f]) . '</small>' : '<small class="error"></small>';
 ?>
 <h1><?= e($title) ?></h1>

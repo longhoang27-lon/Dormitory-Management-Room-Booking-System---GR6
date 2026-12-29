@@ -39,7 +39,7 @@ $router->post('/students/delete', 'StudentController@delete');
 
 // ---- Add the routes of your own tables below, same pattern ----
 
-// ---- Users (accounts, Long) / Tài khoản (Long) ----
+// ---- Users (accounts, Long) ----
 $router->get('/users', 'UserController@index');
 $router->get('/users/create', 'UserController@create');
 $router->post('/users/create', 'UserController@create');
@@ -47,7 +47,7 @@ $router->get('/users/edit', 'UserController@edit');
 $router->post('/users/edit', 'UserController@edit');
 $router->post('/users/delete', 'UserController@delete');
 
-// ---- Student documents (Long) / Giấy tờ sinh viên (Long) ----
+// ---- Student documents (Long) ----
 $router->get('/documents', 'StudentDocumentController@index');
 $router->get('/documents/create', 'StudentDocumentController@create');
 $router->post('/documents/create', 'StudentDocumentController@create');
@@ -57,7 +57,7 @@ $router->post('/documents/delete', 'StudentDocumentController@delete');
 $router->post('/documents/approve', 'StudentDocumentController@approve');
 $router->post('/documents/reject', 'StudentDocumentController@reject');
 
-// ---- Roles and faculties (Long, GĐ3B) / Vai trò và khoa (Long, GĐ3B) ----
+// ---- Roles and faculties (Long) ----
 $router->get('/roles', 'RoleController@index');
 $router->get('/roles/create', 'RoleController@create');
 $router->post('/roles/create', 'RoleController@create');

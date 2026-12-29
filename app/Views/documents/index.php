@@ -1,6 +1,5 @@
 <?php
 // Documents list. Pending rows get Approve / Reject buttons, each its own POST form.
-// Danh sách giấy tờ. Dòng pending có nút Approve / Reject, mỗi nút là 1 form POST riêng.
 ?>
 <div class="page-head">
     <h1>Student documents</h1>
@@ -48,7 +47,6 @@
                     </form>
 
                     <!-- Reject needs a reason: the input is required in the browser, PHP checks again -->
-                    <!-- Từ chối phải có lý do: ô nhập bắt buộc ở trình duyệt, PHP kiểm tra lại -->
                     <form method="post" action="<?= url('/documents/reject') ?>" class="inline">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id" value="<?= (int) $d['id'] ?>">

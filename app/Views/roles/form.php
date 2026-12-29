@@ -1,6 +1,5 @@
 <?php
 // One form for Add and Edit. $locked = true for admin / student: the name cannot change.
-// 1 form cho Thêm và Sửa. $locked = true với admin / student: không đổi được tên.
 $err = fn(string $f) => isset($errors[$f]) ? '<small class="error">' . e($errors[$f]) . '</small>' : '<small class="error"></small>';
 ?>
 <h1><?= e($title) ?></h1>
@@ -14,7 +13,6 @@ $err = fn(string $f) => isset($errors[$f]) ? '<small class="error">' . e($errors
     <div class="field">
         <label for="role_name">Role name *</label>
         <!-- readonly (not disabled) so the value is still sent; PHP checks it again anyway -->
-        <!-- readonly (không phải disabled) để giá trị vẫn được gửi; PHP vẫn kiểm tra lại -->
         <input id="role_name" name="role_name" value="<?= old($data, 'role_name') ?>" required
                pattern="[a-z_]{2,30}" data-message="Role name: 2-30 lowercase letters or &quot;_&quot;."
                <?= $locked ? 'readonly' : '' ?>>
