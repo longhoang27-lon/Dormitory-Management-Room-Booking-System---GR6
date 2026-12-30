@@ -109,6 +109,22 @@ class ViolationRecord extends Model
     }
 
     /**
+     * Check whether a violation type is active.
+     */
+    private function violationTypeIsActive(int $typeId): bool
+    {
+        $stmt = $this->db->prepare(
+            'SELECT COUNT(*)
+             FROM violation_types
+             WHERE id = ? AND is_active = 1'
+        );
+
+        $stmt->execute([$typeId]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
+    /**
      * Validate violation record data.
      */
     public function validate(array $data, ?int $id = null): array
@@ -120,18 +136,26 @@ class ViolationRecord extends Model
         $date = trim($data['violation_date'] ?? '');
         $status = $data['status'] ?? '';
 
+        // Student
         if ($studentId <= 0) {
             $errors['student_id'] = 'Please select a student.';
         } elseif (!$this->studentExists($studentId)) {
             $errors['student_id'] = 'Selected student does not exist.';
         }
 
+        // Violation type
         if ($typeId <= 0) {
             $errors['violation_type_id'] = 'Please select a violation type.';
         } elseif (!$this->violationTypeExists($typeId)) {
             $errors['violation_type_id'] = 'Selected violation type does not exist.';
+        } elseif (
+            $id === null &&
+            !$this->violationTypeIsActive($typeId)
+        ) {
+            $errors['violation_type_id'] = 'Cannot select an inactive violation type.';
         }
 
+        // Violation date
         if ($date === '') {
             $errors['violation_date'] = 'Violation date is required.';
         } else {
@@ -142,9 +166,17 @@ class ViolationRecord extends Model
                 $parsedDate->format('Y-m-d\TH:i') !== $date
             ) {
                 $errors['violation_date'] = 'Invalid violation date and time.';
+            } else {
+                // Compare up to minutes because datetime-local has minute precision
+                $currentDate = new DateTime(date('Y-m-d\TH:i'));
+
+                if ($parsedDate > $currentDate) {
+                    $errors['violation_date'] = 'Violation date and time cannot be in the future.';
+                }
             }
         }
 
+        // Status
         if (!in_array($status, ['recorded', 'appealed', 'cancelled'], true)) {
             $errors['status'] = 'Invalid violation status.';
         }

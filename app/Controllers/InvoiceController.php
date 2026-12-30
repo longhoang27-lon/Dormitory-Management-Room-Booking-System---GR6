@@ -1,16 +1,20 @@
 
 <?php
+
 /**
  * InvoiceController - CRUD for invoices.
  */
 class InvoiceController extends Controller
 {
     private Invoice $invoices;
+    private Payment $payments;
 
     public function __construct()
     {
         Auth::requireRole('admin');
+
         $this->invoices = new Invoice();
+        $this->payments = new Payment();
     }
 
     // Display all invoices
@@ -35,7 +39,9 @@ class InvoiceController extends Controller
 
             if (empty($errors)) {
                 try {
+                    // New invoices use the database default status: unpaid
                     $this->invoices->create($data);
+
                     flash('success', 'Invoice added.');
                     $this->redirect('/invoices');
                 } catch (PDOException $e) {
@@ -89,6 +95,10 @@ class InvoiceController extends Controller
             if (empty($errors)) {
                 try {
                     $this->invoices->update($id, $data);
+
+                    // Recalculate invoice status after editing
+                    $this->payments->syncInvoiceStatus($id);
+
                     flash('success', 'Invoice updated.');
                     $this->redirect('/invoices');
                 } catch (PDOException $e) {
@@ -147,7 +157,6 @@ class InvoiceController extends Controller
             'billing_month' => trim($_POST['billing_month'] ?? ''),
             'total_amount'  => trim($_POST['total_amount'] ?? ''),
             'due_date'      => trim($_POST['due_date'] ?? ''),
-            'status'        => $_POST['status'] ?? '',
         ];
     }
 }

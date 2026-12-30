@@ -93,23 +93,6 @@
             <small class="error"><?= e($errors['due_date'] ?? '') ?></small>
         </div>
 
-        <div class="form-group">
-            <label for="status">Status</label>
-            <select id="status" name="status" required>
-                <option value="">-- Select Status --</option>
-
-                <?php foreach (Invoice::STATUSES as $status): ?>
-                    <option
-                        value="<?= e($status) ?>"
-                        <?= ($data['status'] ?? 'unpaid') === $status ? 'selected' : '' ?>
-                    >
-                        <?= e(ucfirst($status)) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-            <small class="error"><?= e($errors['status'] ?? '') ?></small>
-        </div>
-
         <div class="form-actions">
             <button type="submit" class="btn btn-primary">
                 Save Invoice

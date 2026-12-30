@@ -11,13 +11,6 @@ class Invoice extends Model
         'billing_month',
         'total_amount',
         'due_date',
-        'status',
-    ];
-
-    public const STATUSES = [
-        'unpaid',
-        'paid',
-        'overdue',
     ];
 
     /**
@@ -81,21 +74,20 @@ class Invoice extends Model
         }
 
         // Contract
-$contractId = (int) ($data['contract_id'] ?? 0);
+        $contractId = (int) ($data['contract_id'] ?? 0);
 
-if ($contractId <= 0) {
-    $errors['contract_id'] = 'Please select a contract.';
-} else {
-    $stmt = $this->db->prepare(
-        'SELECT COUNT(*) FROM contracts WHERE id = ?'
-    );
-    $stmt->execute([$contractId]);
+        if ($contractId <= 0) {
+            $errors['contract_id'] = 'Please select a contract.';
+        } else {
+            $stmt = $this->db->prepare(
+                'SELECT COUNT(*) FROM contracts WHERE id = ?'
+            );
+            $stmt->execute([$contractId]);
 
-    if ((int) $stmt->fetchColumn() === 0) {
-        $errors['contract_id'] = 'Selected contract does not exist.';
-    }
-}
-
+            if ((int) $stmt->fetchColumn() === 0) {
+                $errors['contract_id'] = 'Selected contract does not exist.';
+            }
+        }
 
         // Billing month must be the first day of the month
         $month = trim($data['billing_month'] ?? '');
@@ -118,31 +110,48 @@ if ($contractId <= 0) {
             !preg_match('/^\d{1,10}(\.\d{1,2})?$/', (string) $amount)
         ) {
             $errors['total_amount'] = 'Total amount must have up to 10 digits before the decimal point and 2 decimal places.';
+        } elseif ($id !== null) {
+            // Prevent total amount from being lower than payments already made
+            $stmt = $this->db->prepare(
+                'SELECT COALESCE(SUM(amount), 0)
+                 FROM payments
+                 WHERE invoice_id = ?'
+            );
+            $stmt->execute([$id]);
+
+            $paidAmount = (float) $stmt->fetchColumn();
+
+            if (
+                round((float) $amount * 100) <
+                round($paidAmount * 100)
+            ) {
+                $errors['total_amount'] = 'Total amount cannot be lower than the amount already paid.';
+            }
         }
 
         // Prevent duplicate invoice for the same contract and month
-if (
-    $contractId > 0 &&
-    !isset($errors['contract_id']) &&
-    !isset($errors['billing_month'])
-) {
-    $stmt = $this->db->prepare(
-        'SELECT COUNT(*) FROM invoices
-         WHERE contract_id = ?
-         AND billing_month = ?
-         AND id != ?'
-    );
+        if (
+            $contractId > 0 &&
+            !isset($errors['contract_id']) &&
+            !isset($errors['billing_month'])
+        ) {
+            $stmt = $this->db->prepare(
+                'SELECT COUNT(*) FROM invoices
+                 WHERE contract_id = ?
+                 AND billing_month = ?
+                 AND id != ?'
+            );
 
-    $stmt->execute([
-        $contractId,
-        $month,
-        $id ?? 0
-    ]);
+            $stmt->execute([
+                $contractId,
+                $month,
+                $id ?? 0
+            ]);
 
-    if ((int) $stmt->fetchColumn() > 0) {
-        $errors['billing_month'] = 'An invoice already exists for this contract and billing month.';
-    }
-}
+            if ((int) $stmt->fetchColumn() > 0) {
+                $errors['billing_month'] = 'An invoice already exists for this contract and billing month.';
+            }
+        }
 
         // Due date
         $dueDate = trim($data['due_date'] ?? '');
@@ -153,13 +162,12 @@ if (
             $dueDateObject->format('Y-m-d') !== $dueDate
         ) {
             $errors['due_date'] = 'Please enter a valid due date.';
-        }
-
-        // Status
-        $status = $data['status'] ?? '';
-
-        if (!in_array($status, self::STATUSES, true)) {
-            $errors['status'] = 'Please select a valid invoice status.';
+        } elseif (
+            $monthDate &&
+            $monthDate->format('Y-m-d') === $month &&
+            $dueDateObject < $monthDate
+        ) {
+            $errors['due_date'] = 'Due date cannot be earlier than the billing month.';
         }
 
         return $errors;
