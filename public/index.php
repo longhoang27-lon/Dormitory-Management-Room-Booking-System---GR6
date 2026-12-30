@@ -103,6 +103,7 @@ $router->post('/violation-types/create', 'ViolationTypeController@create');
 $router->get('/violation-types/edit', 'ViolationTypeController@edit');
 $router->post('/violation-types/edit', 'ViolationTypeController@edit');
 $router->post('/violation-types/toggle', 'ViolationTypeController@toggle');
+$router->post('/violation-types/delete', 'ViolationTypeController@delete');
 
 // Violation Record routes
 $router->get('/violation-records', 'ViolationRecordController@index');

@@ -138,6 +138,36 @@ class ViolationTypeController extends Controller
         $this->redirect('/violation-types');
     }
 
+    public function delete(): void
+    {
+        csrf_check();
+
+        $id = $this->postId();
+        $violationType = $this->violationTypes->find($id);
+
+        if ($violationType === null) {
+            flash('error', 'Violation type not found.');
+            $this->redirect('/violation-types');
+        }
+
+        try {
+            $this->violationTypes->delete($id);
+
+            flash('success', 'Violation type deleted.');
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? 0) == 1451) {
+                flash(
+                    'error',
+                    'Loại vi phạm đã có biên bản, hãy chuyển Inactive thay vì xoá'
+                );
+            } else {
+                throw $e;
+            }
+        }
+
+        $this->redirect('/violation-types');
+    }
+
     private function formData(): array
     {
         return [

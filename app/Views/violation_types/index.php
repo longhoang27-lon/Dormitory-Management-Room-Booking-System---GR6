@@ -61,6 +61,17 @@
                                             : 'Activate' ?>
                                     </button>
                                 </form>
+
+                                <form method="POST"
+                                      action="<?= url('/violation-types/delete') ?>"
+                                      onsubmit="return confirm('Are you sure you want to delete this violation type?');">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="id"
+                                           value="<?= e($type['id']) ?>">
+                                    <button type="submit" class="btn btn-sm">
+                                        Delete
+                                    </button>
+                                </form>
                             </div>
                         </td>
                     </tr>
