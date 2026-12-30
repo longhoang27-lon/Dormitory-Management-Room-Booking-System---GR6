@@ -39,37 +39,61 @@ $router->post('/students/delete', 'StudentController@delete');
 
 // ---- Add the routes of your own tables below, same pattern ----
 
+// ---- Users (accounts, Long) ----
+$router->get('/users', 'UserController@index');
+$router->get('/users/create', 'UserController@create');
+$router->post('/users/create', 'UserController@create');
+$router->get('/users/edit', 'UserController@edit');
+$router->post('/users/edit', 'UserController@edit');
+$router->post('/users/delete', 'UserController@delete');
+
+// ---- Student documents (Long) ----
+$router->get('/documents', 'StudentDocumentController@index');
+$router->get('/documents/create', 'StudentDocumentController@create');
+$router->post('/documents/create', 'StudentDocumentController@create');
+$router->get('/documents/edit', 'StudentDocumentController@edit');
+$router->post('/documents/edit', 'StudentDocumentController@edit');
+$router->post('/documents/delete', 'StudentDocumentController@delete');
+$router->post('/documents/approve', 'StudentDocumentController@approve');
+$router->post('/documents/reject', 'StudentDocumentController@reject');
+
+// ---- Roles and faculties (Long) ----
+$router->get('/roles', 'RoleController@index');
+$router->get('/roles/create', 'RoleController@create');
+$router->post('/roles/create', 'RoleController@create');
+$router->get('/roles/edit', 'RoleController@edit');
+$router->post('/roles/edit', 'RoleController@edit');
+$router->post('/roles/delete', 'RoleController@delete');
+
+$router->get('/faculties', 'FacultyController@index');
+$router->get('/faculties/create', 'FacultyController@create');
+$router->post('/faculties/create', 'FacultyController@create');
+$router->get('/faculties/edit', 'FacultyController@edit');
+$router->post('/faculties/edit', 'FacultyController@edit');
+$router->post('/faculties/delete', 'FacultyController@delete');
+
 // Meter Reading routes
 $router->get('/meter-readings', 'MeterReadingController@index');
-
 $router->get('/meter-readings/create', 'MeterReadingController@create');
 $router->post('/meter-readings/create', 'MeterReadingController@create');
-
 $router->get('/meter-readings/edit', 'MeterReadingController@edit');
 $router->post('/meter-readings/edit', 'MeterReadingController@edit');
-
 $router->post('/meter-readings/delete', 'MeterReadingController@delete');
 
 // Invoice routes
 $router->get('/invoices', 'InvoiceController@index');
-
 $router->get('/invoices/create', 'InvoiceController@create');
 $router->post('/invoices/create', 'InvoiceController@create');
-
 $router->get('/invoices/edit', 'InvoiceController@edit');
 $router->post('/invoices/edit', 'InvoiceController@edit');
-
 $router->post('/invoices/delete', 'InvoiceController@delete');
 
 // Payment routes
 $router->get('/payments', 'PaymentController@index');
-
 $router->get('/payments/create', 'PaymentController@create');
 $router->post('/payments/create', 'PaymentController@create');
-
 $router->get('/payments/edit', 'PaymentController@edit');
 $router->post('/payments/edit', 'PaymentController@edit');
-
 $router->post('/payments/delete', 'PaymentController@delete');
 
 // Violation Type routes

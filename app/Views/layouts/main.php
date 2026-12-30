@@ -15,13 +15,17 @@
     <nav class="menu">
         <a href="<?= url('/') ?>">Dashboard</a>
         <?php if (Auth::isAdmin()): ?>
-    <a href="<?= url('/students') ?>">Students</a>
-    <a href="<?= url('/meter-readings') ?>">Meter Readings</a>
-    <a href="<?= url('/invoices') ?>">Invoices</a>
-    <a href="<?= url('/payments') ?>">Payments</a>
-    <a href="<?= url('/violation-types') ?>">Violation Types</a>
-    <a href="<?= url('/violation-records') ?>">Violation Records</a>
-    <!-- Other members add their links here -->
+            <a href="<?= url('/students') ?>">Students</a>
+            <a href="<?= url('/users') ?>">Accounts</a>
+            <a href="<?= url('/documents') ?>">Documents</a>
+            <a href="<?= url('/roles') ?>">Roles</a>
+            <a href="<?= url('/faculties') ?>">Faculties</a>
+            <a href="<?= url('/meter-readings') ?>">Meter Readings</a>
+            <a href="<?= url('/invoices') ?>">Invoices</a>
+            <a href="<?= url('/payments') ?>">Payments</a>
+            <a href="<?= url('/violation-types') ?>">Violation Types</a>
+            <a href="<?= url('/violation-records') ?>">Violation Records</a>
+            <!-- Other members add their links here -->
         <?php endif; ?>
         <span class="who"><?= e($user['username']) ?> (<?= e($user['role']) ?>)</span>
         <form method="post" action="<?= url('/logout') ?>" class="inline">
