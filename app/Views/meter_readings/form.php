@@ -1,6 +1,6 @@
 
 <?php
-// Display validation errors for each field
+// Display PHP validation errors for each field
 $err = function (string $field) use ($errors): void {
     if (!empty($errors[$field])) {
         echo '<small class="field-error">' . e($errors[$field]) . '</small>';
@@ -47,6 +47,7 @@ $err = function (string $field) use ($errors): void {
             <?php endforeach; ?>
         </select>
 
+        <small class="error"></small>
         <?php $err('room_id'); ?>
     </div>
 
@@ -68,6 +69,7 @@ $err = function (string $field) use ($errors): void {
             </option>
         </select>
 
+        <small class="error"></small>
         <?php $err('meter_type'); ?>
     </div>
 
@@ -83,6 +85,7 @@ $err = function (string $field) use ($errors): void {
             required
         >
 
+        <small class="error"></small>
         <?php $err('reading_month'); ?>
     </div>
 
@@ -100,6 +103,7 @@ $err = function (string $field) use ($errors): void {
             required
         >
 
+        <small class="error"></small>
         <?php $err('previous_reading'); ?>
     </div>
 
@@ -117,6 +121,7 @@ $err = function (string $field) use ($errors): void {
             required
         >
 
+        <small class="error"></small>
         <?php $err('current_reading'); ?>
     </div>
 
