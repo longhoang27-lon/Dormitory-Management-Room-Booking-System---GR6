@@ -56,6 +56,147 @@ class Invoice extends Model
     }
 
     /**
+     * Generate monthly invoices automatically.
+     */
+    public function generateMonthlyInvoices(string $billingMonth, string $dueDate): int
+    {
+        $monthDate = new DateTime($billingMonth);
+
+        $lastDay = (clone $monthDate)
+            ->modify('last day of this month')
+            ->format('Y-m-d');
+
+        // Get eligible contracts with complete electricity and water readings.
+        $sql = 'SELECT
+                    c.id AS contract_id,
+                    c.monthly_fee,
+                    b.room_id,
+                    e.current_reading - e.previous_reading AS electricity_usage,
+                    w.current_reading - w.previous_reading AS water_usage,
+                    eligible.contract_count
+                FROM contracts c
+                JOIN beds b
+                    ON b.bed_id = c.bed_id
+                JOIN meter_readings e
+                    ON e.room_id = b.room_id
+                    AND e.meter_type = "electricity"
+                    AND e.reading_month = ?
+                JOIN meter_readings w
+                    ON w.room_id = b.room_id
+                    AND w.meter_type = "water"
+                    AND w.reading_month = ?
+                JOIN (
+                    SELECT
+                        b.room_id,
+                        COUNT(*) AS contract_count
+                    FROM contracts c
+                    JOIN beds b
+                        ON b.bed_id = c.bed_id
+                    WHERE c.status IN ("active", "under_review")
+                        AND c.start_date <= ?
+                        AND c.end_date >= ?
+                    GROUP BY b.room_id
+                ) eligible
+                    ON eligible.room_id = b.room_id
+                WHERE c.status IN ("active", "under_review")
+                    AND c.start_date <= ?
+                    AND c.end_date >= ?
+                ORDER BY c.id';
+
+        $stmt = $this->db->prepare($sql);
+
+        $stmt->execute([
+            $billingMonth,
+            $billingMonth,
+            $lastDay,
+            $billingMonth,
+            $lastDay,
+            $billingMonth,
+        ]);
+
+        $contracts = $stmt->fetchAll();
+
+        $createdCount = 0;
+
+        $this->db->beginTransaction();
+
+        try {
+            foreach ($contracts as $contract) {
+                $contractId = (int) $contract['contract_id'];
+
+                // Skip if this contract already has an invoice for this month.
+                $check = $this->db->prepare(
+                    'SELECT COUNT(*)
+                     FROM invoices
+                     WHERE contract_id = ?
+                     AND billing_month = ?'
+                );
+
+                $check->execute([
+                    $contractId,
+                    $billingMonth,
+                ]);
+
+                if ((int) $check->fetchColumn() > 0) {
+                    continue;
+                }
+
+                // Calculate electricity and water charges.
+                $electricityFee =
+                    (float) $contract['electricity_usage'] * ELECTRICITY_PRICE;
+
+                $waterFee =
+                    (float) $contract['water_usage'] * WATER_PRICE;
+
+                // Split utility costs equally among eligible contracts.
+                $utilityFee = round(
+                    ($electricityFee + $waterFee)
+                    / (int) $contract['contract_count']
+                );
+
+                // Add monthly room rent.
+                $totalAmount = (float) $contract['monthly_fee'] + $utilityFee;
+
+                // Generate invoice code.
+                $invoiceCode = 'INV'
+                    . date('ym', strtotime($billingMonth))
+                    . '-'
+                    . $contractId;
+
+                $insert = $this->db->prepare(
+                    'INSERT INTO invoices (
+                        invoice_code,
+                        contract_id,
+                        billing_month,
+                        total_amount,
+                        due_date
+                    ) VALUES (?, ?, ?, ?, ?)'
+                );
+
+                $insert->execute([
+                    $invoiceCode,
+                    $contractId,
+                    $billingMonth,
+                    $totalAmount,
+                    $dueDate,
+                ]);
+
+                $createdCount++;
+            }
+
+            $this->db->commit();
+
+            return $createdCount;
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
+    }
+
+    /**
      * Validate invoice data.
      */
     public function validate(array $data, ?int $id = null): array
@@ -82,6 +223,7 @@ class Invoice extends Model
             $stmt = $this->db->prepare(
                 'SELECT COUNT(*) FROM contracts WHERE id = ?'
             );
+
             $stmt->execute([$contractId]);
 
             if ((int) $stmt->fetchColumn() === 0) {
@@ -89,7 +231,7 @@ class Invoice extends Model
             }
         }
 
-        // Billing month must be the first day of the month
+        // Billing month must be the first day of the month.
         $month = trim($data['billing_month'] ?? '');
         $monthDate = DateTime::createFromFormat('!Y-m-d', $month);
 
@@ -111,12 +253,13 @@ class Invoice extends Model
         ) {
             $errors['total_amount'] = 'Total amount must have up to 10 digits before the decimal point and 2 decimal places.';
         } elseif ($id !== null) {
-            // Prevent total amount from being lower than payments already made
+            // Prevent total amount from being lower than payments already made.
             $stmt = $this->db->prepare(
                 'SELECT COALESCE(SUM(amount), 0)
                  FROM payments
                  WHERE invoice_id = ?'
             );
+
             $stmt->execute([$id]);
 
             $paidAmount = (float) $stmt->fetchColumn();
@@ -129,7 +272,7 @@ class Invoice extends Model
             }
         }
 
-        // Prevent duplicate invoice for the same contract and month
+        // Prevent duplicate invoice for the same contract and month.
         if (
             $contractId > 0 &&
             !isset($errors['contract_id']) &&

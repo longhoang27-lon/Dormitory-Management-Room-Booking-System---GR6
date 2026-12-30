@@ -87,6 +87,7 @@ $router->post('/invoices/create', 'InvoiceController@create');
 $router->get('/invoices/edit', 'InvoiceController@edit');
 $router->post('/invoices/edit', 'InvoiceController@edit');
 $router->post('/invoices/delete', 'InvoiceController@delete');
+$router->post('/invoices/generate', 'InvoiceController@generate');
 
 // Payment routes
 $router->get('/payments', 'PaymentController@index');

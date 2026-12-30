@@ -2,7 +2,7 @@
 <?php
 
 /**
- * InvoiceController - CRUD for invoices.
+ * InvoiceController - CRUD and monthly invoice generation.
  */
 class InvoiceController extends Controller
 {
@@ -23,6 +23,78 @@ class InvoiceController extends Controller
         $this->view('invoices/index', [
             'invoices' => $this->invoices->allWithContract(),
         ]);
+    }
+
+    // Generate monthly invoices automatically
+    public function generate(): void
+    {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            $this->redirect('/invoices');
+        }
+
+        csrf_check();
+
+        $billingMonthInput = trim($_POST['billing_month'] ?? '');
+        $dueDate = trim($_POST['due_date'] ?? '');
+
+        // Convert YYYY-MM from the month input to YYYY-MM-01
+        $monthDate = DateTime::createFromFormat(
+            '!Y-m-d',
+            $billingMonthInput . '-01'
+        );
+
+        if (
+            !$monthDate ||
+            $monthDate->format('Y-m') !== $billingMonthInput
+        ) {
+            flash('error', 'Please select a valid billing month.');
+            $this->redirect('/invoices');
+        }
+
+        $billingMonth = $monthDate->format('Y-m-d');
+
+        // Validate due date
+        $dueDateObject = DateTime::createFromFormat('!Y-m-d', $dueDate);
+
+        if (
+            !$dueDateObject ||
+            $dueDateObject->format('Y-m-d') !== $dueDate
+        ) {
+            flash('error', 'Please enter a valid due date.');
+            $this->redirect('/invoices');
+        }
+
+        if ($dueDateObject < $monthDate) {
+            flash('error', 'Due date cannot be earlier than the billing month.');
+            $this->redirect('/invoices');
+        }
+
+        try {
+            $createdCount = $this->invoices->generateMonthlyInvoices(
+                $billingMonth,
+                $dueDate
+            );
+
+            if ($createdCount > 0) {
+                flash(
+                    'success',
+                    $createdCount . ' invoice(s) generated successfully.'
+                );
+            } else {
+                flash(
+                    'error',
+                    'No new invoices were generated. All eligible contracts may already have invoices for this billing month.'
+                );
+            }
+        } catch (PDOException $e) {
+            flash('error', 'Unable to generate invoices. Please check the database information.');
+            error_log($e->getMessage());
+        } catch (Throwable $e) {
+            flash('error', 'An unexpected error occurred while generating invoices.');
+            error_log($e->getMessage());
+        }
+
+        $this->redirect('/invoices');
     }
 
     // Add a new invoice
