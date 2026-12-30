@@ -17,6 +17,10 @@
         <a href="<?= url('/') ?>">Dashboard</a>
         <?php if (Auth::isAdmin()): ?>
             <a href="<?= url('/students') ?>">Students</a>
+            <a href="<?= url('/users') ?>">Accounts</a>
+            <a href="<?= url('/documents') ?>">Documents</a>
+            <a href="<?= url('/roles') ?>">Roles</a>
+            <a href="<?= url('/faculties') ?>">Faculties</a>
             <!-- Each member adds the links of his/her own tables here -->
             <a href="<?= url('/registration-periods') ?>">Periods</a>
             <a href="<?= url('/priority-criteria') ?>">Priority</a>
