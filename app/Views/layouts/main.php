@@ -21,6 +21,9 @@
             <a href="<?= url('/roles') ?>">Roles</a>
             <a href="<?= url('/faculties') ?>">Faculties</a>
             <!-- Each member adds the links of his/her own tables here -->
+             <a href="<?= url('/rooms') ?>">Rooms</a>
+
+
         <?php endif; ?>
         <span class="who"><?= e($user['username']) ?> (<?= e($user['role']) ?>)</span>
         <form method="post" action="<?= url('/logout') ?>" class="inline">
