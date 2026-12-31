@@ -71,6 +71,14 @@ $router->get('/faculties/edit', 'FacultyController@edit');
 $router->post('/faculties/edit', 'FacultyController@edit');
 $router->post('/faculties/delete', 'FacultyController@delete');
 
+// ---- Rooms (Module 2, Van) ----
+$router->get('/rooms', 'RoomController@index');
+$router->get('/rooms/create', 'RoomController@create');
+$router->post('/rooms/create', 'RoomController@create');
+$router->get('/rooms/edit', 'RoomController@edit');
+$router->post('/rooms/edit', 'RoomController@edit');
+$router->post('/rooms/delete', 'RoomController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
