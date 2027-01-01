@@ -106,4 +106,71 @@ class Student extends Model
 
         return $errors;
     }
+
+    // ---- Read-only data for the student's own dashboard (role "student") ----
+    // Every query filters by the student's own id, so a student never sees other students' rows.
+
+    // Current contract with building / room / bed (active or under review), or null
+    public function currentContract(int $studentId): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT c.contract_code, c.start_date, c.end_date, c.monthly_fee, c.status,
+                    b.bed_number, r.room_number, bd.building_name
+               FROM contracts c
+               JOIN beds b       ON b.bed_id = c.bed_id
+               JOIN rooms r      ON r.room_id = b.room_id
+               JOIN buildings bd ON bd.building_id = r.building_id
+              WHERE c.student_id = ? AND c.status IN ('active', 'under_review')
+              ORDER BY c.start_date DESC
+              LIMIT 1"
+        );
+        $stmt->execute([$studentId]);
+        $row = $stmt->fetch();
+        return $row === false ? null : $row;
+    }
+
+    // Own invoices, newest month first, with the amount already paid
+    public function invoices(int $studentId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT i.invoice_code, i.billing_month, i.total_amount, i.due_date, i.status,
+                    COALESCE(SUM(p.amount), 0) AS paid
+               FROM invoices i
+               JOIN contracts c     ON c.id = i.contract_id
+               LEFT JOIN payments p ON p.invoice_id = i.id
+              WHERE c.student_id = ?
+              GROUP BY i.id
+              ORDER BY i.billing_month DESC'
+        );
+        $stmt->execute([$studentId]);
+        return $stmt->fetchAll();
+    }
+
+    // Own violation records; cancelled ones are listed but do not count
+    public function violations(int $studentId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT v.violation_date, v.status, v.description, t.violation_name, t.points
+               FROM violation_records v
+               JOIN violation_types t ON t.id = v.violation_type_id
+              WHERE v.student_id = ?
+              ORDER BY v.violation_date DESC'
+        );
+        $stmt->execute([$studentId]);
+        return $stmt->fetchAll();
+    }
+
+    // Own room applications with the period name
+    public function applications(int $studentId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT a.application_code, a.status, a.applied_at, p.period_name
+               FROM room_applications a
+               JOIN registration_periods p ON p.id = a.period_id
+              WHERE a.student_id = ?
+              ORDER BY a.applied_at DESC'
+        );
+        $stmt->execute([$studentId]);
+        return $stmt->fetchAll();
+    }
 }
