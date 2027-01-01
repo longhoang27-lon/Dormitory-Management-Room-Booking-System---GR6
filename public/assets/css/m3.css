@@ -1,6 +1,8 @@
 /* Module 3 (Viet) additive styles - keeps shared style.css untouched */
 .btn-success { background: #15803d; border-color: #15803d; color: #fff; }
+.btn-success:hover { background: #166534; border-color: #166534; color: #fff; }
 .btn-warning { background: #b45309; border-color: #b45309; color: #fff; }
+.btn-warning:hover { background: #92400e; border-color: #92400e; color: #fff; }
 
 .badge-warning { background: #fef3c7; color: #92400e; }
 .badge-info    { background: #dbeafe; color: #1e40af; }
@@ -18,7 +20,7 @@
 .info-card { margin-bottom: 16px; border-left: 4px solid #1d4ed8; }
 .info-card h2 { margin: 0 0 10px; font-size: 1.1rem; }
 
-.actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.m3-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
 @media (min-width: 768px) {
     .m3-stats { grid-template-columns: repeat(4, 1fr); }

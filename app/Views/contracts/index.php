@@ -4,7 +4,7 @@ $exportUrl   = url('/contracts/export') . ($exportQuery !== '' ? '?' . $exportQu
 ?>
 <div class="page-head">
     <h1>Contracts</h1>
-    <div class="actions">
+    <div class="m3-actions">
         <a class="btn" href="<?= e($exportUrl) ?>" data-export-link="<?= e(url('/contracts/export')) ?>">Export Excel (CSV)</a>
         <a class="btn btn-primary" href="<?= url('/contracts/create') ?>">+ Add contract</a>
     </div>
@@ -92,14 +92,16 @@ $exportUrl   = url('/contracts/export') . ($exportQuery !== '' ? '?' . $exportQu
             </td>
             <td><span class="badge <?= e($badgeClass) ?>"><?= e($c['status']) ?></span></td>
             <td class="actions">
-                <a class="btn btn-small" href="<?= url('/contracts/print?id=' . (int) $c['id']) ?>">Print / PDF</a>
-                <a class="btn btn-small" href="<?= url('/contracts/edit?id=' . (int) $c['id']) ?>">Edit</a>
-                <form method="post" action="<?= url('/contracts/delete') ?>" class="inline"
-                      onsubmit="return confirm('Delete contract <?= e($c['contract_code']) ?>? All linked check records will also be removed.');">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                </form>
+                <div class="m3-actions">
+                    <a class="btn btn-small" href="<?= url('/contracts/print?id=' . (int) $c['id']) ?>">Print / PDF</a>
+                    <a class="btn btn-small" href="<?= url('/contracts/edit?id=' . (int) $c['id']) ?>">Edit</a>
+                    <form method="post" action="<?= url('/contracts/delete') ?>" class="inline"
+                          onsubmit="return confirm('Delete contract <?= e($c['contract_code']) ?>? All linked check records will also be removed.');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </div>
             </td>
         </tr>
     <?php endforeach; ?>

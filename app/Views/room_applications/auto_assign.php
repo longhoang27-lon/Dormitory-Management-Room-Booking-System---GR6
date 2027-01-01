@@ -5,7 +5,7 @@ $err = fn(string $f) => isset($errors[$f])
 ?>
 <div class="page-head">
     <h1>Auto Room Allocation</h1>
-    <div class="actions">
+    <div class="m3-actions">
         <a class="btn" href="<?= url('/room-applications') ?>">&larr; Back to applications</a>
         <a class="btn btn-primary" href="<?= url('/contracts') ?>">View contracts</a>
     </div>
