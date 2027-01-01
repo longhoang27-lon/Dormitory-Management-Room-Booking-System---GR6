@@ -64,6 +64,7 @@ $router->post('/roles/create', 'RoleController@create');
 $router->get('/roles/edit', 'RoleController@edit');
 $router->post('/roles/edit', 'RoleController@edit');
 $router->post('/roles/delete', 'RoleController@delete');
+
 $router->get('/faculties', 'FacultyController@index');
 $router->get('/faculties/create', 'FacultyController@create');
 $router->post('/faculties/create', 'FacultyController@create');
@@ -117,6 +118,47 @@ $router->post('/room-applications/approve', 'RoomApplicationController@approve')
 $router->post('/room-applications/reject', 'RoomApplicationController@reject');
 $router->get('/room-applications/auto-assign', 'RoomApplicationController@autoAssign');
 $router->post('/room-applications/auto-assign', 'RoomApplicationController@autoAssign');
+// Meter Reading routes
+$router->get('/meter-readings', 'MeterReadingController@index');
+$router->get('/meter-readings/create', 'MeterReadingController@create');
+$router->post('/meter-readings/create', 'MeterReadingController@create');
+$router->get('/meter-readings/edit', 'MeterReadingController@edit');
+$router->post('/meter-readings/edit', 'MeterReadingController@edit');
+$router->post('/meter-readings/delete', 'MeterReadingController@delete');
+
+// Invoice routes
+$router->get('/invoices', 'InvoiceController@index');
+$router->get('/invoices/create', 'InvoiceController@create');
+$router->post('/invoices/create', 'InvoiceController@create');
+$router->get('/invoices/edit', 'InvoiceController@edit');
+$router->post('/invoices/edit', 'InvoiceController@edit');
+$router->post('/invoices/delete', 'InvoiceController@delete');
+$router->post('/invoices/generate', 'InvoiceController@generate');
+
+// Payment routes
+$router->get('/payments', 'PaymentController@index');
+$router->get('/payments/create', 'PaymentController@create');
+$router->post('/payments/create', 'PaymentController@create');
+$router->get('/payments/edit', 'PaymentController@edit');
+$router->post('/payments/edit', 'PaymentController@edit');
+$router->post('/payments/delete', 'PaymentController@delete');
+
+// Violation Type routes
+$router->get('/violation-types', 'ViolationTypeController@index');
+$router->get('/violation-types/create', 'ViolationTypeController@create');
+$router->post('/violation-types/create', 'ViolationTypeController@create');
+$router->get('/violation-types/edit', 'ViolationTypeController@edit');
+$router->post('/violation-types/edit', 'ViolationTypeController@edit');
+$router->post('/violation-types/toggle', 'ViolationTypeController@toggle');
+$router->post('/violation-types/delete', 'ViolationTypeController@delete');
+
+// Violation Record routes
+$router->get('/violation-records', 'ViolationRecordController@index');
+$router->get('/violation-records/create', 'ViolationRecordController@create');
+$router->post('/violation-records/create', 'ViolationRecordController@create');
+$router->get('/violation-records/edit', 'ViolationRecordController@edit');
+$router->post('/violation-records/edit', 'ViolationRecordController@edit');
+$router->post('/violation-records/delete', 'ViolationRecordController@delete');
 
 try {
     $router->dispatch();

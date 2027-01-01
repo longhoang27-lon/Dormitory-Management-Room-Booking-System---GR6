@@ -27,6 +27,12 @@
             <a href="<?= url('/room-applications') ?>">Applications</a>
             <a href="<?= url('/contracts') ?>">Contracts</a>
             <a href="<?= url('/check-records') ?>">Check-in/out</a>
+            <a href="<?= url('/meter-readings') ?>">Meter Readings</a>
+            <a href="<?= url('/invoices') ?>">Invoices</a>
+            <a href="<?= url('/payments') ?>">Payments</a>
+            <a href="<?= url('/violation-types') ?>">Violation Types</a>
+            <a href="<?= url('/violation-records') ?>">Violation Records</a>
+            <!-- Other members add their links here -->
         <?php else: ?>
             <a href="<?= url('/my/documents') ?>">My documents</a>
             <!-- Student links of each module go here -->
