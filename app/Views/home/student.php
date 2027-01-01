@@ -58,8 +58,8 @@
     </div>
 
     <h2>My violations: <?= $points ?> / <?= (int) VIOLATION_THRESHOLD ?> points</h2>
-    <?php if ($points > VIOLATION_THRESHOLD): ?>
-        <div class="alert alert-error">You are over the limit. Your contract may be reviewed for termination.</div>
+    <?php if ($points >= VIOLATION_THRESHOLD): ?>
+        <div class="alert alert-error">You have reached the limit of <?= (int) VIOLATION_THRESHOLD ?> points. Your contract may be reviewed for termination.</div>
     <?php endif; ?>
     <div class="table-wrap">
     <table>
