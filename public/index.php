@@ -75,6 +75,48 @@ $router->post('/faculties/delete', 'FacultyController@delete');
 $router->get('/my/documents', 'MyDocumentController@index');
 $router->post('/my/documents/create', 'MyDocumentController@create');
 $router->post('/my/documents/delete', 'MyDocumentController@delete');
+// ---- Module 3: Registration & Contracts (Viet) ----
+$router->get('/registration-periods', 'RegistrationPeriodController@index');
+$router->get('/registration-periods/create', 'RegistrationPeriodController@create');
+$router->post('/registration-periods/create', 'RegistrationPeriodController@create');
+$router->get('/registration-periods/edit', 'RegistrationPeriodController@edit');
+$router->post('/registration-periods/edit', 'RegistrationPeriodController@edit');
+$router->post('/registration-periods/delete', 'RegistrationPeriodController@delete');
+
+$router->get('/priority-criteria', 'PriorityCriteriaController@index');
+$router->get('/priority-criteria/create', 'PriorityCriteriaController@create');
+$router->post('/priority-criteria/create', 'PriorityCriteriaController@create');
+$router->get('/priority-criteria/edit', 'PriorityCriteriaController@edit');
+$router->post('/priority-criteria/edit', 'PriorityCriteriaController@edit');
+$router->post('/priority-criteria/delete', 'PriorityCriteriaController@delete');
+
+$router->get('/contracts', 'ContractController@index');
+$router->get('/contracts/create', 'ContractController@create');
+$router->post('/contracts/create', 'ContractController@create');
+$router->get('/contracts/edit', 'ContractController@edit');
+$router->post('/contracts/edit', 'ContractController@edit');
+$router->post('/contracts/delete', 'ContractController@delete');
+$router->get('/contracts/export', 'ContractController@export');
+$router->get('/contracts/print', 'ContractController@printContract');
+
+$router->get('/check-records', 'CheckRecordController@index');
+$router->get('/check-records/create', 'CheckRecordController@create');
+$router->post('/check-records/create', 'CheckRecordController@create');
+$router->get('/check-records/edit', 'CheckRecordController@edit');
+$router->post('/check-records/edit', 'CheckRecordController@edit');
+$router->post('/check-records/delete', 'CheckRecordController@delete');
+
+$router->get('/room-applications', 'RoomApplicationController@index');
+$router->get('/room-applications/create', 'RoomApplicationController@create');
+$router->post('/room-applications/create', 'RoomApplicationController@create');
+$router->get('/room-applications/edit', 'RoomApplicationController@edit');
+$router->post('/room-applications/edit', 'RoomApplicationController@edit');
+$router->post('/room-applications/delete', 'RoomApplicationController@delete');
+$router->get('/room-applications/approve', 'RoomApplicationController@approve');
+$router->post('/room-applications/approve', 'RoomApplicationController@approve');
+$router->post('/room-applications/reject', 'RoomApplicationController@reject');
+$router->get('/room-applications/auto-assign', 'RoomApplicationController@autoAssign');
+$router->post('/room-applications/auto-assign', 'RoomApplicationController@autoAssign');
 
 try {
     $router->dispatch();

@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= e($title ?? APP_NAME) ?></title>
     <link rel="stylesheet" href="<?= url('/assets/css/style.css') ?>">
+    <link rel="stylesheet" href="<?= url('/assets/css/m3.css') ?>">
 </head>
 <body>
 <header class="topbar">
@@ -21,6 +22,11 @@
             <a href="<?= url('/roles') ?>">Roles</a>
             <a href="<?= url('/faculties') ?>">Faculties</a>
             <!-- Each member adds the links of his/her own tables here -->
+            <a href="<?= url('/registration-periods') ?>">Periods</a>
+            <a href="<?= url('/priority-criteria') ?>">Priority</a>
+            <a href="<?= url('/room-applications') ?>">Applications</a>
+            <a href="<?= url('/contracts') ?>">Contracts</a>
+            <a href="<?= url('/check-records') ?>">Check-in/out</a>
         <?php else: ?>
             <a href="<?= url('/my/documents') ?>">My documents</a>
             <!-- Student links of each module go here -->
@@ -42,5 +48,6 @@
 </main>
 
 <script src="<?= url('/assets/js/validation.js') ?>"></script>
+<script src="<?= url('/assets/js/m3-ajax.js') ?>"></script>
 </body>
 </html>
