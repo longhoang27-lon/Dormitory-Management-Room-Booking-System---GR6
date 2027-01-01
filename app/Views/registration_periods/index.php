@@ -52,13 +52,15 @@
             </td>
             <td><span class="badge <?= e($badgeClass) ?>"><?= e($p['status']) ?></span></td>
             <td class="actions">
-                <a class="btn btn-small" href="<?= url('/registration-periods/edit?id=' . (int) $p['id']) ?>">Edit</a>
-                <form method="post" action="<?= url('/registration-periods/delete') ?>" class="inline"
-                      onsubmit="return confirm('Delete registration period <?= e($p['period_code']) ?>?');">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                </form>
+                <div class="m3-actions">
+                    <a class="btn btn-small" href="<?= url('/registration-periods/edit?id=' . (int) $p['id']) ?>">Edit</a>
+                    <form method="post" action="<?= url('/registration-periods/delete') ?>" class="inline"
+                          onsubmit="return confirm('Delete registration period <?= e($p['period_code']) ?>?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </div>
             </td>
         </tr>
     <?php endforeach; ?>

@@ -48,13 +48,15 @@
                 <?php endif; ?>
             </td>
             <td class="actions">
-                <a class="btn btn-small" href="<?= url('/priority-criteria/edit?id=' . (int) $c['id']) ?>">Edit</a>
-                <form method="post" action="<?= url('/priority-criteria/delete') ?>" class="inline"
-                      onsubmit="return confirm('Delete priority criterion <?= e($c['criteria_code']) ?>?');">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                </form>
+                <div class="m3-actions">
+                    <a class="btn btn-small" href="<?= url('/priority-criteria/edit?id=' . (int) $c['id']) ?>">Edit</a>
+                    <form method="post" action="<?= url('/priority-criteria/delete') ?>" class="inline"
+                          onsubmit="return confirm('Delete priority criterion <?= e($c['criteria_code']) ?>?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </div>
             </td>
         </tr>
     <?php endforeach; ?>

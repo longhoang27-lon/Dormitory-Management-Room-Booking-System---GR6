@@ -62,13 +62,15 @@
             <td><?= e($r['record_date']) ?></td>
             <td><?= e($r['note'] ?? '-') ?></td>
             <td class="actions">
-                <a class="btn btn-small" href="<?= url('/check-records/edit?id=' . (int) $r['id']) ?>">Edit</a>
-                <form method="post" action="<?= url('/check-records/delete') ?>" class="inline"
-                      onsubmit="return confirm('Delete this <?= e($r['record_type']) ?> record for <?= e($r['contract_code']) ?>?');">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
-                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                </form>
+                <div class="m3-actions">
+                    <a class="btn btn-small" href="<?= url('/check-records/edit?id=' . (int) $r['id']) ?>">Edit</a>
+                    <form method="post" action="<?= url('/check-records/delete') ?>" class="inline"
+                          onsubmit="return confirm('Delete this <?= e($r['record_type']) ?> record for <?= e($r['contract_code']) ?>?');">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
+                    </form>
+                </div>
             </td>
         </tr>
     <?php endforeach; ?>

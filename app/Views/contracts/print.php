@@ -1,6 +1,6 @@
 <div class="page-head no-print">
     <h1>Printable Contract: <?= e($contract['contract_code']) ?></h1>
-    <div class="actions">
+    <div class="m3-actions">
         <a class="btn" href="<?= url('/contracts') ?>">&larr; Back to contracts</a>
         <button type="button" class="btn btn-primary" onclick="window.print();">Print / Save PDF</button>
     </div>

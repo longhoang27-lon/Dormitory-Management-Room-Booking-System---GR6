@@ -1,6 +1,6 @@
 <div class="page-head">
     <h1>Room Applications</h1>
-    <div class="actions">
+    <div class="m3-actions">
         <a class="btn btn-success" href="<?= url('/room-applications/auto-assign' . ($periodId > 0 ? '?period_id=' . (int) $periodId : '')) ?>">Auto-Assign Rooms</a>
         <a class="btn btn-primary" href="<?= url('/room-applications/create') ?>">+ Add application</a>
     </div>
@@ -84,24 +84,26 @@
             <td><?= e($a['applied_at']) ?></td>
             <td><span class="badge <?= e($badgeClass) ?>"><?= e($a['status']) ?></span></td>
             <td class="actions">
-                <?php if ($a['status'] === 'pending'): ?>
-                    <a class="btn btn-small btn-success" href="<?= url('/room-applications/approve?id=' . (int) $a['id']) ?>">
-                        Approve &amp; Assign Bed
-                    </a>
-                    <form method="post" action="<?= url('/room-applications/reject') ?>" class="inline"
-                          onsubmit="return confirm('Reject application <?= e($a['application_code']) ?>?');">
+                <div class="m3-actions">
+                    <?php if ($a['status'] === 'pending'): ?>
+                        <a class="btn btn-small btn-success" href="<?= url('/room-applications/approve?id=' . (int) $a['id']) ?>">
+                            Approve &amp; Assign Bed
+                        </a>
+                        <form method="post" action="<?= url('/room-applications/reject') ?>" class="inline"
+                              onsubmit="return confirm('Reject application <?= e($a['application_code']) ?>?');">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
+                            <button type="submit" class="btn btn-small btn-warning">Reject</button>
+                        </form>
+                    <?php endif; ?>
+                    <a class="btn btn-small" href="<?= url('/room-applications/edit?id=' . (int) $a['id']) ?>">Edit</a>
+                    <form method="post" action="<?= url('/room-applications/delete') ?>" class="inline"
+                          onsubmit="return confirm('Delete application <?= e($a['application_code']) ?>?');">
                         <?= csrf_field() ?>
                         <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
-                        <button type="submit" class="btn btn-small btn-warning">Reject</button>
+                        <button type="submit" class="btn btn-small btn-danger">Delete</button>
                     </form>
-                <?php endif; ?>
-                <a class="btn btn-small" href="<?= url('/room-applications/edit?id=' . (int) $a['id']) ?>">Edit</a>
-                <form method="post" action="<?= url('/room-applications/delete') ?>" class="inline"
-                      onsubmit="return confirm('Delete application <?= e($a['application_code']) ?>?');">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="id" value="<?= (int) $a['id'] ?>">
-                    <button type="submit" class="btn btn-small btn-danger">Delete</button>
-                </form>
+                </div>
             </td>
         </tr>
     <?php endforeach; ?>
