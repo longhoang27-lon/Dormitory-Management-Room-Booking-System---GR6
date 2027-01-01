@@ -71,6 +71,11 @@ $router->get('/faculties/edit', 'FacultyController@edit');
 $router->post('/faculties/edit', 'FacultyController@edit');
 $router->post('/faculties/delete', 'FacultyController@delete');
 
+// ---- Student self-service (Long) ----
+$router->get('/my/documents', 'MyDocumentController@index');
+$router->post('/my/documents/create', 'MyDocumentController@create');
+$router->post('/my/documents/delete', 'MyDocumentController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {

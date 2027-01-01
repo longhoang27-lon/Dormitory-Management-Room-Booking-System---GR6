@@ -19,7 +19,18 @@ class HomeController extends Controller
             return;
         }
 
-        $student = (new Student())->findByUserId(Auth::user()['id']);
-        $this->view('home/student', ['student' => $student]);
+        // Student: own profile + read-only view of own contract, invoices, violations, applications.
+        // The student id comes from the logged-in account, so nobody can ask for another student.
+        $model = new Student();
+        $student = $model->findByUserId(Auth::user()['id']);
+        $data = ['student' => $student, 'contract' => null, 'invoices' => [], 'violations' => [], 'applications' => []];
+        if ($student !== null) {
+            $id = (int) $student['id'];
+            $data['contract']     = $model->currentContract($id);
+            $data['invoices']     = $model->invoices($id);
+            $data['violations']   = $model->violations($id);
+            $data['applications'] = $model->applications($id);
+        }
+        $this->view('home/student', $data);
     }
 }
