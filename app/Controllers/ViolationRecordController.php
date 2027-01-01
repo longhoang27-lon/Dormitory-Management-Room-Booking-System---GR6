@@ -46,22 +46,23 @@ class ViolationRecordController extends Controller
             $errors = $this->records->validate($data);
 
             if (empty($errors)) {
-                try {
-                    $saveData = $data;
-                    $saveData['recorded_by'] = Auth::user()['id'];
-                    $saveData['violation_date'] = str_replace(
-                        'T',
-                        ' ',
-                        $data['violation_date']
-                    ) . ':00';
+                $saveData = $data;
+                $saveData['recorded_by'] = Auth::user()['id'];
+                $saveData['violation_date'] = str_replace(
+                    'T',
+                    ' ',
+                    $data['violation_date']
+                ) . ':00';
 
-                    $this->records->create($saveData);
+                $this->records->create($saveData);
 
-                    flash('success', 'Violation record added.');
-                    $this->redirect('/violation-records');
-                } catch (PDOException $e) {
-                    throw $e;
-                }
+                // Recalculate points and update contract status.
+                $this->records->syncContractStatusForStudent(
+                    (int) $data['student_id']
+                );
+
+                flash('success', 'Violation record added.');
+                $this->redirect('/violation-records');
             }
         }
 
@@ -108,6 +109,9 @@ class ViolationRecordController extends Controller
             $errors = $this->records->validate($data, $id);
 
             if (empty($errors)) {
+                // Keep the original student ID before updating.
+                $oldStudentId = (int) $record['student_id'];
+
                 $saveData = $data;
                 $saveData['violation_date'] = str_replace(
                     'T',
@@ -116,6 +120,20 @@ class ViolationRecordController extends Controller
                 ) . ':00';
 
                 $this->records->update($id, $saveData);
+
+                // Synchronize the original student's contracts.
+                $this->records->syncContractStatusForStudent(
+                    $oldStudentId
+                );
+
+                // Synchronize the new student's contracts if changed.
+                $newStudentId = (int) $data['student_id'];
+
+                if ($newStudentId !== $oldStudentId) {
+                    $this->records->syncContractStatusForStudent(
+                        $newStudentId
+                    );
+                }
 
                 flash('success', 'Violation record updated.');
                 $this->redirect('/violation-records');
@@ -148,7 +166,15 @@ class ViolationRecordController extends Controller
         }
 
         try {
+            // Save the student ID before deleting the record.
+            $studentId = (int) $record['student_id'];
+
             $this->records->delete($id);
+
+            // Recalculate points after deletion.
+            $this->records->syncContractStatusForStudent(
+                $studentId
+            );
 
             flash('success', 'Violation record deleted.');
         } catch (PDOException $e) {

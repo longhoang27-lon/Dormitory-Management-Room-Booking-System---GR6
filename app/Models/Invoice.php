@@ -58,143 +58,174 @@ class Invoice extends Model
     /**
      * Generate monthly invoices automatically.
      */
-    public function generateMonthlyInvoices(string $billingMonth, string $dueDate): int
-    {
-        $monthDate = new DateTime($billingMonth);
+   public function generateMonthlyInvoices(string $billingMonth, string $dueDate): array
+{
+    $monthDate = new DateTime($billingMonth);
 
-        $lastDay = (clone $monthDate)
-            ->modify('last day of this month')
-            ->format('Y-m-d');
+    $lastDay = (clone $monthDate)
+        ->modify('last day of this month')
+        ->format('Y-m-d');
 
-        // Get eligible contracts with complete electricity and water readings.
-        $sql = 'SELECT
-                    c.id AS contract_id,
-                    c.monthly_fee,
+    $sql = 'SELECT
+                c.id AS contract_id,
+                c.contract_code,
+                c.monthly_fee,
+                b.room_id,
+                e.current_reading - e.previous_reading AS electricity_usage,
+                w.current_reading - w.previous_reading AS water_usage,
+                CASE WHEN e.id IS NULL THEN 1 ELSE 0 END AS missing_electricity,
+                CASE WHEN w.id IS NULL THEN 1 ELSE 0 END AS missing_water,
+                eligible.contract_count
+            FROM contracts c
+            JOIN beds b
+                ON b.bed_id = c.bed_id
+            LEFT JOIN meter_readings e
+                ON e.room_id = b.room_id
+                AND e.meter_type = "electricity"
+                AND e.reading_month = ?
+            LEFT JOIN meter_readings w
+                ON w.room_id = b.room_id
+                AND w.meter_type = "water"
+                AND w.reading_month = ?
+            JOIN (
+                SELECT
                     b.room_id,
-                    e.current_reading - e.previous_reading AS electricity_usage,
-                    w.current_reading - w.previous_reading AS water_usage,
-                    eligible.contract_count
+                    COUNT(*) AS contract_count
                 FROM contracts c
                 JOIN beds b
                     ON b.bed_id = c.bed_id
-                JOIN meter_readings e
-                    ON e.room_id = b.room_id
-                    AND e.meter_type = "electricity"
-                    AND e.reading_month = ?
-                JOIN meter_readings w
-                    ON w.room_id = b.room_id
-                    AND w.meter_type = "water"
-                    AND w.reading_month = ?
-                JOIN (
-                    SELECT
-                        b.room_id,
-                        COUNT(*) AS contract_count
-                    FROM contracts c
-                    JOIN beds b
-                        ON b.bed_id = c.bed_id
-                    WHERE c.status IN ("active", "under_review")
-                        AND c.start_date <= ?
-                        AND c.end_date >= ?
-                    GROUP BY b.room_id
-                ) eligible
-                    ON eligible.room_id = b.room_id
                 WHERE c.status IN ("active", "under_review")
                     AND c.start_date <= ?
                     AND c.end_date >= ?
-                ORDER BY c.id';
+                GROUP BY b.room_id
+            ) eligible
+                ON eligible.room_id = b.room_id
+            WHERE c.status IN ("active", "under_review")
+                AND c.start_date <= ?
+                AND c.end_date >= ?
+            ORDER BY c.id';
 
-        $stmt = $this->db->prepare($sql);
+    $stmt = $this->db->prepare($sql);
 
-        $stmt->execute([
-            $billingMonth,
-            $billingMonth,
-            $lastDay,
-            $billingMonth,
-            $lastDay,
-            $billingMonth,
-        ]);
+    $stmt->execute([
+        $billingMonth,
+        $billingMonth,
+        $lastDay,
+        $billingMonth,
+        $lastDay,
+        $billingMonth,
+    ]);
 
-        $contracts = $stmt->fetchAll();
+    $contracts = $stmt->fetchAll();
 
-        $createdCount = 0;
+    $createdCount = 0;
+    $alreadyExistsCount = 0;
+    $skipped = [];
 
-        $this->db->beginTransaction();
+    $this->db->beginTransaction();
 
-        try {
-            foreach ($contracts as $contract) {
-                $contractId = (int) $contract['contract_id'];
+    try {
+        foreach ($contracts as $contract) {
+            $contractId = (int) $contract['contract_id'];
 
-                // Skip if this contract already has an invoice for this month.
-                $check = $this->db->prepare(
-                    'SELECT COUNT(*)
-                     FROM invoices
-                     WHERE contract_id = ?
-                     AND billing_month = ?'
-                );
+            // Check whether an invoice already exists.
+            $check = $this->db->prepare(
+                'SELECT COUNT(*)
+                 FROM invoices
+                 WHERE contract_id = ?
+                 AND billing_month = ?'
+            );
 
-                $check->execute([
-                    $contractId,
-                    $billingMonth,
-                ]);
+            $check->execute([
+                $contractId,
+                $billingMonth,
+            ]);
 
-                if ((int) $check->fetchColumn() > 0) {
-                    continue;
-                }
-
-                // Calculate electricity and water charges.
-                $electricityFee =
-                    (float) $contract['electricity_usage'] * ELECTRICITY_PRICE;
-
-                $waterFee =
-                    (float) $contract['water_usage'] * WATER_PRICE;
-
-                // Split utility costs equally among eligible contracts.
-                $utilityFee = round(
-                    ($electricityFee + $waterFee)
-                    / (int) $contract['contract_count']
-                );
-
-                // Add monthly room rent.
-                $totalAmount = (float) $contract['monthly_fee'] + $utilityFee;
-
-                // Generate invoice code.
-                $invoiceCode = 'INV'
-                    . date('ym', strtotime($billingMonth))
-                    . '-'
-                    . $contractId;
-
-                $insert = $this->db->prepare(
-                    'INSERT INTO invoices (
-                        invoice_code,
-                        contract_id,
-                        billing_month,
-                        total_amount,
-                        due_date
-                    ) VALUES (?, ?, ?, ?, ?)'
-                );
-
-                $insert->execute([
-                    $invoiceCode,
-                    $contractId,
-                    $billingMonth,
-                    $totalAmount,
-                    $dueDate,
-                ]);
-
-                $createdCount++;
+            if ((int) $check->fetchColumn() > 0) {
+                $alreadyExistsCount++;
+                continue;
             }
 
-            $this->db->commit();
+            // Identify missing meter readings.
+            $missing = [];
 
-            return $createdCount;
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
+            if ((int) $contract['missing_electricity'] === 1) {
+                $missing[] = 'electricity';
             }
 
-            throw $e;
+            if ((int) $contract['missing_water'] === 1) {
+                $missing[] = 'water';
+            }
+
+            if (!empty($missing)) {
+                $skipped[] = [
+                    'contract_code' => $contract['contract_code'],
+                    'room_id' => (int) $contract['room_id'],
+                    'missing' => $missing,
+                ];
+
+                continue;
+            }
+
+            // Calculate electricity and water charges.
+            $electricityFee =
+                (float) $contract['electricity_usage'] * ELECTRICITY_PRICE;
+
+            $waterFee =
+                (float) $contract['water_usage'] * WATER_PRICE;
+
+            // Split utility costs equally among eligible contracts.
+            $utilityFee = round(
+                ($electricityFee + $waterFee)
+                / (int) $contract['contract_count']
+            );
+
+            // Add monthly room rent.
+            $totalAmount = (float) $contract['monthly_fee'] + $utilityFee;
+
+            // Generate invoice code.
+            $invoiceCode = 'INV'
+                . date('ym', strtotime($billingMonth))
+                . '-'
+                . $contractId;
+
+            $insert = $this->db->prepare(
+                'INSERT INTO invoices (
+                    invoice_code,
+                    contract_id,
+                    billing_month,
+                    total_amount,
+                    due_date
+                ) VALUES (?, ?, ?, ?, ?)'
+            );
+
+            $insert->execute([
+                $invoiceCode,
+                $contractId,
+                $billingMonth,
+                $totalAmount,
+                $dueDate,
+            ]);
+
+            $createdCount++;
         }
+
+        $this->db->commit();
+
+        return [
+            'created_count' => $createdCount,
+            'already_exists_count' => $alreadyExistsCount,
+            'eligible_count' => count($contracts),
+            'skipped' => $skipped,
+        ];
+    } catch (Throwable $e) {
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
     }
+}
 
     /**
      * Validate invoice data.
