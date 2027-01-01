@@ -125,6 +125,38 @@ class ViolationRecord extends Model
     }
 
     /**
+     * Recalculate violation points and synchronize contract status.
+     */
+    public function syncContractStatusForStudent(int $studentId): void
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COALESCE(SUM(vt.points), 0)
+             FROM violation_records vr
+             INNER JOIN violation_types vt
+                 ON vt.id = vr.violation_type_id
+             WHERE vr.student_id = ?
+               AND vr.status = 'recorded'"
+        );
+
+        $stmt->execute([$studentId]);
+
+        $totalPoints = (int) $stmt->fetchColumn();
+
+        $newStatus = $totalPoints >= VIOLATION_THRESHOLD
+            ? 'under_review'
+            : 'active';
+
+        $update = $this->db->prepare(
+            "UPDATE contracts
+             SET status = ?
+             WHERE student_id = ?
+               AND status IN ('active', 'under_review')"
+        );
+
+        $update->execute([$newStatus, $studentId]);
+    }
+
+    /**
      * Validate violation record data.
      */
     public function validate(array $data, ?int $id = null): array

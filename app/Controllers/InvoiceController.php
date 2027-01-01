@@ -69,30 +69,72 @@ class InvoiceController extends Controller
             $this->redirect('/invoices');
         }
 
-        try {
-            $createdCount = $this->invoices->generateMonthlyInvoices(
-                $billingMonth,
-                $dueDate
-            );
+        
+try {
+    $result = $this->invoices->generateMonthlyInvoices(
+        $billingMonth,
+        $dueDate
+    );
 
-            if ($createdCount > 0) {
-                flash(
-                    'success',
-                    $createdCount . ' invoice(s) generated successfully.'
-                );
-            } else {
-                flash(
-                    'error',
-                    'No new invoices were generated. All eligible contracts may already have invoices for this billing month.'
-                );
-            }
-        } catch (PDOException $e) {
-            flash('error', 'Unable to generate invoices. Please check the database information.');
-            error_log($e->getMessage());
-        } catch (Throwable $e) {
-            flash('error', 'An unexpected error occurred while generating invoices.');
-            error_log($e->getMessage());
+    $createdCount = $result['created_count'];
+    $skipped = $result['skipped'];
+    $alreadyExistsCount = $result['already_exists_count'];
+
+    if ($createdCount > 0) {
+        flash(
+            'success',
+            $createdCount . ' invoice(s) generated successfully.'
+        );
+    }
+
+    if (!empty($skipped)) {
+        $messages = [];
+
+        foreach ($skipped as $item) {
+            $missing = implode(' and ', $item['missing']);
+
+            $messages[] = 'Contract ' . $item['contract_code']
+                . ': Room ' . $item['room_id']
+                . ' has no ' . $missing
+                . ' reading for this month.';
         }
+
+        flash(
+            'error',
+            count($skipped) . ' contract(s) skipped: '
+            . implode(' ', $messages)
+        );
+    }
+
+    if (
+        $createdCount === 0 &&
+        empty($skipped) &&
+        $alreadyExistsCount > 0
+    ) {
+        flash(
+            'error',
+            'No new invoices generated. All eligible contracts already have invoices for this month.'
+        );
+    }
+
+    if (
+        $createdCount === 0 &&
+        empty($skipped) &&
+        $alreadyExistsCount === 0
+    ) {
+        flash(
+            'error',
+            'No eligible contracts found for this billing month.'
+        );
+    }
+} catch (PDOException $e) {
+    flash('error', 'Unable to generate invoices. Please check the database information.');
+    error_log($e->getMessage());
+} catch (Throwable $e) {
+    flash('error', 'An unexpected error occurred while generating invoices.');
+    error_log($e->getMessage());
+}
+
 
         $this->redirect('/invoices');
     }
