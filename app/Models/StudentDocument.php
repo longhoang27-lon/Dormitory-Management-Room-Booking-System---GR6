@@ -41,6 +41,27 @@ class StudentDocument extends Model
         return $stmt->fetchAll();
     }
 
+    // Documents of ONE student (the "My documents" page of the student role)
+    public function allByStudent(int $studentId): array
+    {
+        $stmt = $this->db->prepare(
+            'SELECT * FROM student_documents WHERE student_id = ? ORDER BY submitted_date DESC, id DESC'
+        );
+        $stmt->execute([$studentId]);
+        return $stmt->fetchAll();
+    }
+
+    // A student may delete only his/her OWN document and only while it is pending.
+    // Both checks are in the WHERE, so a forged id from another student deletes nothing.
+    public function deleteOwnPending(int $id, int $studentId): bool
+    {
+        $stmt = $this->db->prepare(
+            "DELETE FROM student_documents WHERE id = ? AND student_id = ? AND status = 'pending'"
+        );
+        $stmt->execute([$id, $studentId]);
+        return $stmt->rowCount() > 0;
+    }
+
     // Approve a PENDING document. false = not found or already decided.
     public function approve(int $id): bool
     {
