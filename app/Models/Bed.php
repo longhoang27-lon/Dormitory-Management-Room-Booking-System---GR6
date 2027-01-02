@@ -2,7 +2,10 @@
 /**
  * Bed model - Module 2 (Van).
  * Table: beds (PK: bed_id), UNIQUE(room_id, bed_number).
- * Phase 4: capacity enforcement + centralized occupyBed() / releaseBed() / findAvailableBeds().
+ * Fixes:
+ *  - Enforce room_types.capacity when adding/editing beds.
+ *  - Block changing status/room of a bed that has an active or under_review contract.
+ *  - Provide occupyBed() / releaseBed() / findAvailableBeds() for Phase 4.
  */
 class Bed extends Model
 {
@@ -63,9 +66,20 @@ class Bed extends Model
         )->fetchAll();
     }
 
+    // Check if this bed currently has an active or under_review contract
+    public function hasActiveContract(int $bedId): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COUNT(*) FROM contracts
+              WHERE bed_id = ?
+                AND LOWER(status) IN ('active', 'under_review')"
+        );
+        $stmt->execute([$bedId]);
+        return (int) $stmt->fetchColumn() > 0;
+    }
+
     /**
-     * Find available beds eligible for room allocation.
-     * Reusable by Module 3 (auto-allocation) to filter by gender and room type.
+     * Find available beds eligible for room allocation (reusable by Module 3).
      */
     public function findAvailableBeds(?string $genderType = null, ?int $roomTypeId = null): array
     {
@@ -100,9 +114,7 @@ class Bed extends Model
     }
 
     /**
-     * Mark a bed as OCCUPIED during room allocation and sync its room status.
-     * Safe to call standalone or inside an outer PDO transaction (e.g. from Contract).
-     * Returns ['ok' => bool, 'message' => string].
+     * Mark a bed as OCCUPIED and sync its room status.
      */
     public function occupyBed(int $bedId): array
     {
@@ -169,7 +181,10 @@ class Bed extends Model
             $update = $this->db->prepare("UPDATE beds SET status = 'OCCUPIED' WHERE bed_id = ?");
             $update->execute([$bedId]);
 
-            (new Room())->syncStatus($roomId);
+            $roomModel = new Room();
+            if (method_exists($roomModel, 'syncStatus')) {
+                $roomModel->syncStatus($roomId);
+            }
 
             if ($startedTx) {
                 $this->db->commit();
@@ -185,9 +200,8 @@ class Bed extends Model
     }
 
     /**
-     * Mark an OCCUPIED bed back to AVAILABLE during checkout and sync its room status.
-     * Safe to call standalone or inside an outer PDO transaction (e.g. from Contract).
-     * Returns ['ok' => bool, 'message' => string].
+     * Mark an OCCUPIED bed back to AVAILABLE and sync its room status.
+     * Blocks release if the bed still has an active or under_review contract.
      */
     public function releaseBed(int $bedId): array
     {
@@ -220,10 +234,20 @@ class Bed extends Model
                 return ['ok' => false, 'message' => "Cannot release: this bed is currently {$row['status']}, not OCCUPIED."];
             }
 
+            if ($this->hasActiveContract($bedId)) {
+                if ($startedTx) {
+                    $this->db->rollBack();
+                }
+                return ['ok' => false, 'message' => 'Cannot release: this bed still has an active or under-review contract.'];
+            }
+
             $update = $this->db->prepare("UPDATE beds SET status = 'AVAILABLE' WHERE bed_id = ?");
             $update->execute([$bedId]);
 
-            (new Room())->syncStatus((int) $row['room_id']);
+            $roomModel = new Room();
+            if (method_exists($roomModel, 'syncStatus')) {
+                $roomModel->syncStatus((int) $row['room_id']);
+            }
 
             if ($startedTx) {
                 $this->db->commit();
@@ -295,15 +319,22 @@ class Bed extends Model
     {
         $errors = [];
 
+        $currentBed = $id !== null ? $this->find($id) : null;
+        $hasActiveContract = $id !== null ? $this->hasActiveContract($id) : false;
+
         $roomId = (int) ($data['room_id'] ?? 0);
         $room = $roomId > 0 ? $this->getRoomWithCapacity($roomId) : null;
         if ($room === null) {
             $errors['room_id'] = 'Please choose a valid room.';
         } else {
-            $capacity = (int) $room['capacity'];
-            $existingBeds = $this->countBedsInRoom($roomId, $id);
-            if ($existingBeds >= $capacity) {
-                $errors['room_id'] = "Cannot add bed: room {$room['room_number']} has reached its maximum capacity ($capacity beds).";
+            if ($hasActiveContract && $currentBed !== null && (int) $currentBed['room_id'] !== $roomId) {
+                $errors['room_id'] = 'Cannot move this bed to another room while it has an active or under-review contract.';
+            } else {
+                $capacity = (int) $room['capacity'];
+                $existingBeds = $this->countBedsInRoom($roomId, $id);
+                if ($existingBeds >= $capacity) {
+                    $errors['room_id'] = "Cannot add bed: room {$room['room_number']} has reached its maximum capacity ($capacity beds).";
+                }
             }
         }
 
@@ -317,6 +348,8 @@ class Bed extends Model
         $status = $data['status'] ?? '';
         if (!in_array($status, self::STATUSES, true)) {
             $errors['status'] = 'Please choose a valid status.';
+        } elseif ($hasActiveContract && $currentBed !== null && $status !== $currentBed['status']) {
+            $errors['status'] = 'Cannot change bed status while it has an active or under-review contract.';
         } elseif ($status === 'OCCUPIED' && $room !== null) {
             if (in_array($room['status'], ['MAINTENANCE', 'INACTIVE'], true)) {
                 $errors['status'] = "Cannot set bed to OCCUPIED while room {$room['room_number']} is {$room['status']}.";
