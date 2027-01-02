@@ -21,7 +21,8 @@
             <a href="<?= url('/roles') ?>">Roles</a>
             <a href="<?= url('/faculties') ?>">Faculties</a>
             <!-- Each member adds the links of his/her own tables here -->
-             <a href="<?= url('/rooms') ?>">Rooms</a>
+            <a href="<?= url('/rooms') ?>">Rooms</a>
+            <a href="<?= url('/beds') ?>">Beds</a>
 
 
         <?php endif; ?>

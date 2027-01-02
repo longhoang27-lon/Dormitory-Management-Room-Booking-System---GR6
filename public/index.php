@@ -79,6 +79,15 @@ $router->get('/rooms/edit', 'RoomController@edit');
 $router->post('/rooms/edit', 'RoomController@edit');
 $router->post('/rooms/delete', 'RoomController@delete');
 
+// ---- Beds (Module 2, Van) ----
+$router->get('/beds', 'BedController@index');
+$router->get('/beds/create', 'BedController@create');
+$router->post('/beds/create', 'BedController@create');
+$router->get('/beds/edit', 'BedController@edit');
+$router->post('/beds/edit', 'BedController@edit');
+$router->post('/beds/delete', 'BedController@delete');
+
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
