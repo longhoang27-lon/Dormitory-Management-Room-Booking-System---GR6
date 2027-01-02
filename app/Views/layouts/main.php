@@ -25,6 +25,7 @@
             <a href="<?= url('/beds') ?>">Beds</a>
             <a href="<?= url('/maintenance-requests') ?>">Maintenance</a>
             <a href="<?= url('/buildings') ?>">Buildings</a>
+            <a href="<?= url('/room-types') ?>">Room types</a>
 
 
         <?php endif; ?>

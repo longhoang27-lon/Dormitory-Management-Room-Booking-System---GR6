@@ -103,6 +103,14 @@ $router->get('/buildings/edit', 'BuildingController@edit');
 $router->post('/buildings/edit', 'BuildingController@edit');
 $router->post('/buildings/delete', 'BuildingController@delete');
 
+// ---- Room types (Module 2, Van) ----
+$router->get('/room-types', 'RoomTypeController@index');
+$router->get('/room-types/create', 'RoomTypeController@create');
+$router->post('/room-types/create', 'RoomTypeController@create');
+$router->get('/room-types/edit', 'RoomTypeController@edit');
+$router->post('/room-types/edit', 'RoomTypeController@edit');
+$router->post('/room-types/delete', 'RoomTypeController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
