@@ -95,6 +95,14 @@ $router->get('/maintenance-requests/edit', 'MaintenanceRequestController@edit');
 $router->post('/maintenance-requests/edit', 'MaintenanceRequestController@edit');
 $router->post('/maintenance-requests/delete', 'MaintenanceRequestController@delete');
 
+// ---- Buildings (Module 2, Van) ----
+$router->get('/buildings', 'BuildingController@index');
+$router->get('/buildings/create', 'BuildingController@create');
+$router->post('/buildings/create', 'BuildingController@create');
+$router->get('/buildings/edit', 'BuildingController@edit');
+$router->post('/buildings/edit', 'BuildingController@edit');
+$router->post('/buildings/delete', 'BuildingController@delete');
+
 try {
     $router->dispatch();
 } catch (Throwable $e) {
