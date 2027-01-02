@@ -23,6 +23,7 @@
             <!-- Each member adds the links of his/her own tables here -->
             <a href="<?= url('/rooms') ?>">Rooms</a>
             <a href="<?= url('/beds') ?>">Beds</a>
+            <a href="<?= url('/maintenance-requests') ?>">Maintenance</a>
 
 
         <?php endif; ?>

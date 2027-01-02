@@ -87,6 +87,13 @@ $router->get('/beds/edit', 'BedController@edit');
 $router->post('/beds/edit', 'BedController@edit');
 $router->post('/beds/delete', 'BedController@delete');
 
+// ---- Maintenance requests (Module 2, Van) ----
+$router->get('/maintenance-requests', 'MaintenanceRequestController@index');
+$router->get('/maintenance-requests/create', 'MaintenanceRequestController@create');
+$router->post('/maintenance-requests/create', 'MaintenanceRequestController@create');
+$router->get('/maintenance-requests/edit', 'MaintenanceRequestController@edit');
+$router->post('/maintenance-requests/edit', 'MaintenanceRequestController@edit');
+$router->post('/maintenance-requests/delete', 'MaintenanceRequestController@delete');
 
 try {
     $router->dispatch();
