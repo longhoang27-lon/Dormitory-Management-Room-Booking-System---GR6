@@ -2,6 +2,7 @@
 /**
  * Room model - Module 2 (Van).
  * Table: rooms (PK: room_id), UNIQUE(building_id, room_number), CHECK(floor_number >= 1).
+ * Phase 4: room occupancy summary, capacity protection, and automatic status sync.
  */
 class Room extends Model
 {
@@ -21,18 +22,21 @@ class Room extends Model
     public const GENDER_TYPES = ['MALE', 'FEMALE'];
     public const STATUSES     = ['AVAILABLE', 'OCCUPIED', 'MAINTENANCE', 'INACTIVE'];
 
-    // List rooms joined with building and room type details + optional keyword search
+    // List rooms joined with building, room type, and live bed counts
     public function allWithDetails(string $keyword = ''): array
     {
-        $sql = 'SELECT r.*,
+        $sql = "SELECT r.*,
                        b.building_code,
                        b.building_name,
                        rt.type_name,
                        rt.capacity,
-                       rt.monthly_fee
+                       rt.monthly_fee,
+                       (SELECT COUNT(*) FROM beds bd WHERE bd.room_id = r.room_id) AS total_beds,
+                       (SELECT COUNT(*) FROM beds bd WHERE bd.room_id = r.room_id AND bd.status = 'OCCUPIED') AS occupied_beds,
+                       (SELECT COUNT(*) FROM beds bd WHERE bd.room_id = r.room_id AND bd.status = 'AVAILABLE') AS available_beds
                   FROM rooms r
                   JOIN buildings b ON b.building_id = r.building_id
-                  JOIN room_types rt ON rt.room_type_id = r.room_type_id';
+                  JOIN room_types rt ON rt.room_type_id = r.room_type_id";
         $params = [];
 
         if ($keyword !== '') {
@@ -50,7 +54,49 @@ class Room extends Model
         return $stmt->fetchAll();
     }
 
-    // Dropdown data for buildings (table CRUD belongs to Phase 3B)
+    /**
+     * Automatically sync room status (AVAILABLE <-> OCCUPIED) based on its beds and capacity.
+     * Rooms marked MAINTENANCE or INACTIVE are kept unchanged.
+     * Single source of truth: called by Bed model/controller and Module 3 (contracts).
+     */
+    public function syncStatus(int $roomId): void
+    {
+        $stmt = $this->db->prepare(
+            'SELECT r.status, rt.capacity
+               FROM rooms r
+               JOIN room_types rt ON rt.room_type_id = r.room_type_id
+              WHERE r.room_id = ?'
+        );
+        $stmt->execute([$roomId]);
+        $room = $stmt->fetch();
+
+        if ($room === false || in_array($room['status'], ['MAINTENANCE', 'INACTIVE'], true)) {
+            return;
+        }
+
+        $countStmt = $this->db->prepare(
+            "SELECT SUM(CASE WHEN status = 'OCCUPIED' THEN 1 ELSE 0 END) AS occupied_beds,
+                    SUM(CASE WHEN status = 'AVAILABLE' THEN 1 ELSE 0 END) AS available_beds
+               FROM beds
+              WHERE room_id = ?"
+        );
+        $countStmt->execute([$roomId]);
+        $counts = $countStmt->fetch();
+
+        $occupied  = (int) ($counts['occupied_beds'] ?? 0);
+        $available = (int) ($counts['available_beds'] ?? 0);
+        $capacity  = (int) $room['capacity'];
+
+        $newStatus = ($occupied > 0 && ($available === 0 || $occupied >= $capacity))
+            ? 'OCCUPIED'
+            : 'AVAILABLE';
+
+        if ($newStatus !== $room['status']) {
+            $update = $this->db->prepare('UPDATE rooms SET status = ? WHERE room_id = ?');
+            $update->execute([$newStatus, $roomId]);
+        }
+    }
+
     public function allBuildings(): array
     {
         return $this->db->query(
@@ -60,7 +106,6 @@ class Room extends Model
         )->fetchAll();
     }
 
-    // Dropdown data for room types (table CRUD belongs to Phase 3B)
     public function allRoomTypes(): array
     {
         return $this->db->query(
@@ -77,11 +122,19 @@ class Room extends Model
         return (int) $stmt->fetchColumn() > 0;
     }
 
-    private function roomTypeExists(int $roomTypeId): bool
+    private function getRoomTypeCapacity(int $roomTypeId): ?int
     {
-        $stmt = $this->db->prepare('SELECT COUNT(*) FROM room_types WHERE room_type_id = ?');
+        $stmt = $this->db->prepare('SELECT capacity FROM room_types WHERE room_type_id = ?');
         $stmt->execute([$roomTypeId]);
-        return (int) $stmt->fetchColumn() > 0;
+        $val = $stmt->fetchColumn();
+        return $val === false ? null : (int) $val;
+    }
+
+    private function countBedsInRoom(int $roomId): int
+    {
+        $stmt = $this->db->prepare('SELECT COUNT(*) FROM beds WHERE room_id = ?');
+        $stmt->execute([$roomId]);
+        return (int) $stmt->fetchColumn();
     }
 
     // Check composite UNIQUE(building_id, room_number)
@@ -108,8 +161,14 @@ class Room extends Model
         }
 
         $roomTypeId = (int) ($data['room_type_id'] ?? 0);
-        if ($roomTypeId <= 0 || !$this->roomTypeExists($roomTypeId)) {
+        $newCapacity = $roomTypeId > 0 ? $this->getRoomTypeCapacity($roomTypeId) : null;
+        if ($newCapacity === null) {
             $errors['room_type_id'] = 'Please choose a valid room type.';
+        } elseif ($id !== null) {
+            $currentBeds = $this->countBedsInRoom($id);
+            if ($currentBeds > $newCapacity) {
+                $errors['room_type_id'] = "Cannot change room type: this room currently has $currentBeds beds, which exceeds the capacity ($newCapacity).";
+            }
         }
 
         $floor = (int) ($data['floor_number'] ?? 0);

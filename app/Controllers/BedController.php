@@ -1,16 +1,18 @@
 <?php
 /**
- * BedController - Full CRUD for beds (Module 2 - Van).
+ * BedController - Full CRUD + Phase 4 bed allocation/release actions (Module 2 - Van).
  * Only the admin role may access these routes.
  */
 class BedController extends Controller
 {
     private Bed $beds;
+    private Room $rooms;
 
     public function __construct()
     {
         Auth::requireRole('admin');
-        $this->beds = new Bed();
+        $this->beds  = new Bed();
+        $this->rooms = new Room();
     }
 
     public function index(): void
@@ -36,6 +38,7 @@ class BedController extends Controller
             if (empty($errors)) {
                 try {
                     $this->beds->create($data);
+                    $this->rooms->syncStatus($data['room_id']);
                     flash('success', 'Bed added successfully.');
                     $this->redirect('/beds');
                 } catch (PDOException $e) {
@@ -62,6 +65,7 @@ class BedController extends Controller
             $this->redirect('/beds');
         }
 
+        $oldRoomId = (int) $bed['room_id'];
         $data = $bed;
         $errors = [];
 
@@ -73,6 +77,10 @@ class BedController extends Controller
             if (empty($errors)) {
                 try {
                     $this->beds->update($id, $data);
+                    $this->rooms->syncStatus($data['room_id']);
+                    if ($oldRoomId !== $data['room_id']) {
+                        $this->rooms->syncStatus($oldRoomId);
+                    }
                     flash('success', 'Bed updated successfully.');
                     $this->redirect('/beds');
                 } catch (PDOException $e) {
@@ -94,9 +102,13 @@ class BedController extends Controller
     {
         csrf_check();
         $id = $this->postId();
+        $bed = $this->beds->find($id);
 
         try {
             if ($this->beds->delete($id)) {
+                if ($bed !== null) {
+                    $this->rooms->syncStatus((int) $bed['room_id']);
+                }
                 flash('success', 'Bed deleted successfully.');
             } else {
                 flash('error', 'Bed not found.');
@@ -109,6 +121,24 @@ class BedController extends Controller
             }
         }
 
+        $this->redirect('/beds');
+    }
+
+    // POST /beds/occupy - Assign a bed (AVAILABLE -> OCCUPIED) and sync room status
+    public function occupy(): void
+    {
+        csrf_check();
+        $result = $this->beds->occupyBed($this->postId());
+        flash($result['ok'] ? 'success' : 'error', $result['message']);
+        $this->redirect('/beds');
+    }
+
+    // POST /beds/release - Release a bed (OCCUPIED -> AVAILABLE) and sync room status
+    public function release(): void
+    {
+        csrf_check();
+        $result = $this->beds->releaseBed($this->postId());
+        flash($result['ok'] ? 'success' : 'error', $result['message']);
         $this->redirect('/beds');
     }
 
